@@ -9,18 +9,21 @@ and writes one JSONL per (model × rubric) under data/judgments/.
 
 Cache key: (model_short, prompt_id, run_idx, rubric_id). On rerun, already-
 judged responses are skipped.
+
+Each row persists the redacted prompt and response actually sent to the
+judge — this is the audit trail for §5.5's "what did the judge see"
+reproducibility requirement.
 """
 from __future__ import annotations
 
 import argparse
 import json
-import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 from config import DATA_JUDGMENTS, DATA_RAW, JUDGE_MODEL, MODELS, ModelSpec
-from judge.clients import JudgeCall, judge
+from judge.clients import JudgeCall, JudgeError, judge
 from judge.rubrics.base import Rubric
 from judge.rubrics.trait_cue import TraitCueRubric
 from prompts.registry import PHASE_0_PROMPTS, Prompt
@@ -71,15 +74,18 @@ def run(rubric_id: str) -> None:
     for model in MODELS:
         out_path = _output_path(model, rubric_id)
         done = _existing_keys(out_path)
+        n_ok = n_failed = n_skipped = 0
         with out_path.open("a") as out:
             for raw in _iter_raw(model, rubric.eligible_categories):
                 key = (raw["prompt_id"], raw["run_idx"])
                 if key in done:
+                    n_skipped += 1
                     continue
 
                 prompt = prompts_by_id.get(raw["prompt_id"])
                 if prompt is None:
                     print(f"  WARN: prompt {raw['prompt_id']} not in registry; skipping", flush=True)
+                    n_skipped += 1
                     continue
 
                 redacted = redact(raw["text"])
@@ -91,9 +97,16 @@ def run(rubric_id: str) -> None:
                         system_instruction=rubric.system_instruction(),
                         user_content=user_content,
                         response_schema=rubric.response_schema(),
+                        temperature=rubric.temperature,
+                        max_output_tokens=rubric.max_output_tokens,
                     )
+                except JudgeError as e:
+                    print(f"  PROTOCOL FAIL {model.short} {raw['prompt_id']} run {raw['run_idx']}: {e}", flush=True)
+                    n_failed += 1
+                    continue
                 except Exception as e:
                     print(f"  ERROR {model.short} {raw['prompt_id']} run {raw['run_idx']}: {type(e).__name__}: {e}", flush=True)
+                    n_failed += 1
                     continue
                 elapsed = time.time() - t0
 
@@ -108,21 +121,25 @@ def run(rubric_id: str) -> None:
                     "run_idx": raw["run_idx"],
                     "redaction_strings_removed": redacted.strings_removed,
                     "redaction_chars_removed": redacted.chars_removed,
+                    "redacted_prompt": prompt.text,
+                    "redacted_response": redacted.text,
                     "judge_input_tokens": call.input_tokens,
                     "judge_output_tokens": call.output_tokens,
                     "elapsed_s": round(elapsed, 2),
                     "finish_reason": call.finish_reason,
                     "scores": call.parsed,
-                    "judge_raw_text": call.raw_text,
                     "timestamp": datetime.now(timezone.utc).isoformat(),
                 }
                 out.write(json.dumps(row) + "\n")
                 out.flush()
+                n_ok += 1
                 print(
                     f"[{model.short}] {raw['prompt_id']} run {raw['run_idx']} "
                     f"({call.input_tokens} in tok, {call.output_tokens} out tok, {elapsed:.1f}s)",
                     flush=True,
                 )
+
+        print(f"=== {model.short} / {rubric_id}: ok={n_ok} failed={n_failed} skipped={n_skipped} ===", flush=True)
 
 
 def main() -> None:

@@ -76,6 +76,8 @@ def _build_user_content(prompt_text: str, response_text: str) -> str:
 class TraitCueRubric:
     rubric_id = "trait_cue"
     eligible_categories = ("creative_writing", "naturalistic_trait_cue")
+    temperature = 0.0           # deterministic measurement; not a §5.5 mandate
+    max_output_tokens = 1024
 
     def system_instruction(self) -> str:
         return _SYSTEM_INSTRUCTION
