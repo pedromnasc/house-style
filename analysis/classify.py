@@ -1,0 +1,96 @@
+from __future__ import annotations
+
+import warnings
+
+import numpy as np
+import pandas as pd
+
+warnings.filterwarnings("ignore", category=FutureWarning, module="sklearn")
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import balanced_accuracy_score
+from sklearn.model_selection import GroupKFold
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+
+from config import FEATURES_PATH, RANDOM_SEED
+
+
+META_COLS = {
+    "model_label",
+    "model_short",
+    "prompt_id",
+    "prompt_family_id",
+    "category",
+    "run_idx",
+    "redaction_strings_removed",
+    "redaction_chars_removed",
+    "char_count_redacted",
+}
+
+
+def _xy_groups(df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    feature_cols = [c for c in df.columns if c not in META_COLS]
+    X = df[feature_cols].to_numpy(dtype=float)
+    y = df["model_label"].to_numpy()
+    groups = df["prompt_family_id"].to_numpy()
+    return X, y, groups
+
+
+def _cv_score(X: np.ndarray, y: np.ndarray, groups: np.ndarray) -> list[float]:
+    n_families = len(np.unique(groups))
+    n_splits = min(n_families, 6)
+
+    gkf = GroupKFold(n_splits=n_splits)
+    fold_scores: list[float] = []
+    for train_idx, test_idx in gkf.split(X, y, groups=groups):
+        # §6.1 training hygiene: scaler is fit on train fold only.
+        pipe = Pipeline(
+            [
+                ("scaler", StandardScaler()),
+                ("clf", LogisticRegression(C=1.0, penalty="l2", max_iter=1000, random_state=RANDOM_SEED)),
+            ]
+        )
+        pipe.fit(X[train_idx], y[train_idx])
+        pred = pipe.predict(X[test_idx])
+        fold_scores.append(balanced_accuracy_score(y[test_idx], pred))
+    return fold_scores
+
+
+# §6.1 negative control: shuffle labels, retrain, see how high "accuracy"
+# can climb under the null. With small n the null isn't centered on 0.5.
+def _label_permutation_null(
+    X: np.ndarray, y: np.ndarray, groups: np.ndarray, n_perm: int = 200
+) -> np.ndarray:
+    rng = np.random.default_rng(RANDOM_SEED)
+    null_means = np.empty(n_perm)
+    for i in range(n_perm):
+        y_shuf = rng.permutation(y)
+        null_means[i] = float(np.mean(_cv_score(X, y_shuf, groups)))
+    return null_means
+
+
+def main() -> None:
+    df = pd.read_parquet(FEATURES_PATH)
+    X, y, groups = _xy_groups(df)
+
+    fold_scores = _cv_score(X, y, groups)
+    mean_acc = float(np.mean(fold_scores))
+
+    null = _label_permutation_null(X, y, groups, n_perm=200)
+    p_value = float(np.mean(null >= mean_acc))
+
+    print("=" * 60)
+    print("RQ1 - Stylometric classifier (Phase 0 pilot)")
+    print("=" * 60)
+    print(f"n responses             : {len(df)}")
+    print(f"n prompt families       : {len(np.unique(groups))}")
+    print(f"GroupKFold splits       : {len(fold_scores)}")
+    print(f"per-fold balanced acc   : {[round(s, 3) for s in fold_scores]}")
+    print(f"mean balanced acc       : {mean_acc:.3f}")
+    print(f"null mean (permutation) : {float(np.mean(null)):.3f}")
+    print(f"null p-value (>= obs)   : {p_value:.3f}")
+    print("Sec 6.1 success target  : 0.85 (NOT a Phase 0 expectation)")
+
+
+if __name__ == "__main__":
+    main()
