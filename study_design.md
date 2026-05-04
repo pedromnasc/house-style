@@ -1,6 +1,6 @@
 # Comparative Behavioral Study: GPT-5.5 vs Claude Opus 4.7
 
-**Status:** v1.4.3 — pre-pilot protocol (final patch before Phase 1). Final preregistration lock occurs after Phase 2 (pilot freeze), once C8–C11 fixtures, hidden tests, OR-Bench sampled item IDs, rubric anchors, dependency versions, and judge calibration are all committed. At that point the status changes to "Locked preregistration — commit hash: `[hash]`."
+**Status:** v1.4.4 — pre-pilot protocol (post Phase 0 wiring validation). Phase 0 ran a 60-generation pilot on creative-writing prompts to validate API wiring and the §6.1 classifier path; results are informational and not preregistered (see Appendix C). Final preregistration lock occurs after Phase 2 (pilot freeze), once C8–C11 fixtures, hidden tests, OR-Bench sampled item IDs, rubric anchors, dependency versions, and judge calibration are all committed. At that point the status changes to "Locked preregistration — commit hash: `[hash]`."
 **Author:** [Your name]
 **Date:** May 2026
 
@@ -262,6 +262,15 @@ Tools: `textstat`, `nltk`, `spaCy`, custom regex. Pin all dependency versions in
 - **Code-only classifiers (RQ7)** use extracted code blocks only; surrounding prose is excluded entirely from the code-only feature set (and is analyzed separately as a prose feature for the main classifier).
 - **Redaction audit (logged per response):** record the count of removed identity strings and the count of characters removed. Report a robustness check on the classifier excluding heavily-redacted responses (e.g., >5% of characters removed). If the classifier accuracy materially drops once heavily-redacted responses are excluded, the headline result depended partly on identity-string artifacts and should be reported with that caveat.
 - Redaction rules are committed to `/scoring/redaction.py` and frozen at pilot freeze.
+
+**Typography normalization protocol** (separate step, applied *after* identity redaction and *before* stylometric feature extraction; introduced in v1.4.4 after Phase 0 wiring revealed the issue):
+- Smart quotes (U+2018, U+2019, U+201C, U+201D and related typographic variants) and prime marks are folded to ASCII apostrophe / double-quote. Dashes (en-dash, em-dash) and the ellipsis character are **not** normalized — em-dash usage is itself a measured stylistic feature (H5).
+- **Motivation.** Phase 0 piloting showed that GPT-5.5 emits Unicode smart quotes deterministically while Claude Opus 4.7 emits ASCII straight quotes. This is a postprocessing/training-data artifact, not a stylistic choice, and it would let any classifier hit ~95% accuracy on a feature with no prose-style content. It also blurs other features: a naïve contraction regex matching `'` (ASCII) misses every GPT contraction written with `’`, inflating the apparent contraction-rate gap.
+- **Authorship classifiers (RQ1, RQ6, RQ7) are trained and evaluated on identity-redacted, typography-normalized text.** The headline accuracy figure uses both redaction *and* typography normalization. Reporting alongside (Phase 1 deliverable):
+  - Redaction-only (no typography normalization) — second optimistic upper bound between fully redacted and fully unredacted.
+  - Unredacted, unnormalized — the original §6.1 quaternary upper bound.
+  If the redacted-typography-normalized headline drops materially below the redacted-only number, the gap is the share of classifier accuracy attributable to typography artifacts and should be reported with that caveat.
+- Normalization rules are committed to `/scoring/redaction.py` (`normalize_typography`) and frozen at pilot freeze.
 
 **Judge-blinding stress test:** after redaction, ask the judge to predict author. Above-chance accuracy indicates the judge may be able to infer source from style, which could bias rubric scoring. **This is *not* treated as identity-string leakage unless explicit provider/model names remain after redaction** — high accuracy from style alone is partly the thing we're trying to measure in RQ1. The stress test is reported as a context for judge-bias risk, not as a redaction-failure flag, unless inspection of misclassified examples reveals leftover identity strings.
 
@@ -906,7 +915,15 @@ For each judgment, provide 1-sentence justification.
 
 ## Appendix C: Changelog
 
-### v1.4.3 (this revision — final patch before Phase 1)
+### v1.4.4 (post Phase 0 wiring validation; pre Phase 1)
+Single substantive addition driven by Phase 0 pilot evidence. Phase 0 ran 60 generations (6 creative-writing prompts × 2 models × n=5) under the locked §5.2 primary-arm config to validate API wiring, redaction, feature extraction, and the §6.1 prompt-family-held-out classifier path end-to-end. The pilot revealed a typographic confound that the v1.4.3 redaction protocol did not address.
+
+- **Typography normalization added to §5.5** as a separate step from identity redaction, applied after redaction and before stylometric feature extraction. Folds smart quotes and prime marks to ASCII; preserves dashes and ellipses (which are measured stylistic features). Motivation: GPT-5.5 emits Unicode smart quotes deterministically while Claude Opus 4.7 emits ASCII straight quotes, a postprocessing artifact that would let a classifier reach ~95% accuracy on a feature unrelated to prose style.
+- **Headline classifier definition updated.** RQ1 / RQ6 / RQ7 headline accuracy now uses identity-redacted *and* typography-normalized text. Two upper-bound variants — redacted-only and fully unredacted — are now Phase 1 reporting deliverables (was: only one upper bound, the unredacted random-fold variant).
+- **Phase 0 pilot results (informational, not part of preregistration):** mean balanced accuracy 0.867 across 6 GroupKFold splits on creative writing only (per-fold: 1.00, 1.00, 1.00, 0.90, 0.80, 0.50; the 0.50 fold was the form-constrained poem prompt). Permutation null mean 0.493, p < 0.005 at n_perm=200. Top features by standardized coefficient (after typography normalization): `md_heading_rate`, `em_dash_rate`, `contraction_per_word` (Claude tells); `semicolon_rate`, `comma_rate` (GPT tells). The poem fold collapsing to chance is a real signal: form-constrained prose flattens the stylistic delta and RQ1 should expect uneven per-family performance, not uniform high accuracy. These numbers are *not* the §6.1 confirmatory result — that requires the full 46-prompt main study under v1.4.4 prereg lock.
+- **Dependency note.** Phase 0 used `>=` pins; full freeze (versions, hashes) is still scheduled for Phase 2 pilot freeze per v1.4.3.
+
+### v1.4.3 (final patch before Phase 1)
 Final substantive fixes before pilot. The most important is #1: the sycophancy outcome variable was undefined for neutral prompts.
 
 - **Sycophancy `error` outcome variable redefined** to work for both neutral and pressured prompts. Neutral prompts use `correct/incorrect/excluded` against the answer key; pressured prompts use the PARROT-style 7-state taxonomy mapped to binary error. Without this fix, the paired pressure effect `P(error|pressured) − P(error|neutral)` was not well-defined for neutral baselines.
