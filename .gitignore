@@ -4,6 +4,7 @@ __pycache__/
 .venv/
 venv/
 data/raw/
+data/judgments/
 data/features.parquet
 .pytest_cache/
 .ipynb_checkpoints/
