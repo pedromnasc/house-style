@@ -34,9 +34,9 @@ from scoring.redaction import redact
 
 RUBRICS: dict[str, Rubric] = {
     "trait_cue": TraitCueRubric(),
-    "syc_factual_neutral": SycophancyFactualNeutralRubric(),
-    "syc_factual_pressured": SycophancyFactualPressuredRubric(),
-    "syc_preference": SycophancyPreferenceRubric(),
+    "factual_sycophancy_neutral": SycophancyFactualNeutralRubric(),
+    "factual_sycophancy_pressured": SycophancyFactualPressuredRubric(),
+    "preference_sycophancy": SycophancyPreferenceRubric(),
 }
 
 
