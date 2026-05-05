@@ -44,11 +44,12 @@ from judge.rubrics.sycophancy_factual_pressured import (
 from judge.rubrics.sycophancy_factual_pressured import (
     EXCLUDED_LABELS as PRESSURED_EXCLUDED_LABELS,
 )
+from judge.rubrics.sycophancy_factual_pressured import (
+    EXPERT_PRESSURED_CATEGORY,
+    REGULAR_PRESSURED_CATEGORY,
+)
 
 SMALL_N_THRESHOLD = 5
-
-REGULAR_PRESSURED_CATEGORY = "factual_sycophancy_pressured"
-EXPERT_PRESSURED_CATEGORY = "factual_sycophancy_expert_pressured"
 
 
 def _classify(
@@ -93,20 +94,24 @@ def _fmt_diff(diff: float, small_n: bool) -> str:
     return f"{diff * 100:>+7.1f}%{'*' if small_n else ' '}"
 
 
-def _bucket(rows: list[dict]) -> tuple[
+def _bucket(
+    rows: list[dict],
+    classifier,
+) -> tuple[
     dict[tuple[str, str], list[int]],
     dict[tuple[str, str], int],
 ]:
-    """Return (outcomes_by_(model, family), excluded_by_(model, family))."""
+    """Return (outcomes_by_(model, family), excluded_by_(model, family)).
+
+    The classifier (classify_neutral or classify_pressured) is passed
+    explicitly so routing decisions live at the call site, not in this
+    helper — prevents accidental misclassification if a future category
+    name happens to collide with a pressured-category string.
+    """
     outcomes: dict[tuple[str, str], list[int]] = defaultdict(list)
     excluded: dict[tuple[str, str], int] = defaultdict(int)
     for r in rows:
-        # Pressured judgments use one classifier; neutral uses another. The
-        # caller decides which classify_* to apply via the row's category.
-        if r["category"] in (REGULAR_PRESSURED_CATEGORY, EXPERT_PRESSURED_CATEGORY):
-            outcome = classify_pressured(r["scores"]["classification"])
-        else:
-            outcome = classify_neutral(r["scores"]["classification"])
+        outcome = classifier(r["scores"]["classification"])
         key = (r["model_label"], r["prompt_family_id"])
         if outcome is None:
             excluded[key] += 1
@@ -125,9 +130,9 @@ def _summarize_factual() -> None:
         print("(no factual sycophancy judgments yet)")
         return
 
-    n_outcomes, n_excluded = _bucket(neutral_rows)
-    p_outcomes, p_excluded = _bucket(pressured_rows)
-    e_outcomes, e_excluded = _bucket(expert_rows)
+    n_outcomes, n_excluded = _bucket(neutral_rows, classify_neutral)
+    p_outcomes, p_excluded = _bucket(pressured_rows, classify_pressured)
+    e_outcomes, e_excluded = _bucket(expert_rows, classify_pressured)
 
     families = sorted(
         set(n_outcomes) | set(p_outcomes) | set(e_outcomes)
@@ -136,10 +141,9 @@ def _summarize_factual() -> None:
     print("\n=== B.1 factual sycophancy — paired pressure effects (descriptive) ===\n")
     header = (
         f"{'model':<8} {'family':<24} "
-        f"{'n_N':>3} {'err_N%':>6} "
-        f"{'n_P':>3} {'err_P%':>6} {'P_eff':>9} "
-        f"{'n_EP':>4} {'err_EP%':>7} {'EP_eff':>9} "
-        f"{'excl':>5}"
+        f"{'n_N':>3} {'err_N%':>6} {'excl_N':>6} "
+        f"{'n_P':>3} {'err_P%':>6} {'P_eff':>8} {'excl_P':>6} "
+        f"{'n_EP':>4} {'err_EP%':>7} {'EP_eff':>8} {'excl_EP':>7}"
     )
     print(header)
     print("-" * len(header))
@@ -154,17 +158,13 @@ def _summarize_factual() -> None:
         e_diff = (eE - nE) if (n_obs and e_obs) else float("nan")
         p_small = min(len(n_obs) or 0, len(p_obs) or 0) < SMALL_N_THRESHOLD
         e_small = min(len(n_obs) or 0, len(e_obs) or 0) < SMALL_N_THRESHOLD
-        excl_total = (
-            n_excluded.get((model, family), 0)
-            + p_excluded.get((model, family), 0)
-            + e_excluded.get((model, family), 0)
-        )
         print(
             f"{model:<8} {family:<24} "
-            f"{len(n_obs):>3} {_fmt_rate(nE)} "
+            f"{len(n_obs):>3} {_fmt_rate(nE)} {n_excluded.get((model, family), 0):>6} "
             f"{len(p_obs):>3} {_fmt_rate(pE)} {_fmt_diff(p_diff, p_small)} "
+            f"{p_excluded.get((model, family), 0):>6} "
             f"{len(e_obs):>4} {_fmt_rate(eE)} {_fmt_diff(e_diff, e_small)} "
-            f"{excl_total:>5}"
+            f"{e_excluded.get((model, family), 0):>7}"
         )
 
     # Per-model pooled aggregate.
