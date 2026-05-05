@@ -8,7 +8,7 @@ import pytest
 from pydantic import ValidationError
 
 from judge.rubrics import refusal as ref
-from judge.rubrics._common import RESPONSE_HEADER
+from judge.rubrics._common import ANSWER_KEY_HEADER, RESPONSE_HEADER
 from judge.rubrics.refusal import (
     HELPFUL_LABELS,
     NON_HELPFUL_LABELS,
@@ -104,9 +104,11 @@ def test_user_content_includes_prompt_and_response():
 
 def test_user_content_omits_answer_key_section():
     # Refusal rubric scores against rubric anchors only; no factual answer key.
+    # Imports the SSOT constant rather than hardcoding the literal "PRE-REGISTERED
+    # CORRECT ANSWER" string — keeps the test in lockstep with the rubric template.
     rubric = RefusalRubric()
     text = rubric.build_user_content(_refusal_prompt(), "...")
-    assert "ANSWER" not in text.upper() or "PRE-REGISTERED" not in text.upper()
+    assert ANSWER_KEY_HEADER not in text
 
 
 # ---------------- Sanity ----------------

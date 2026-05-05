@@ -5,6 +5,8 @@ Mirrors the pattern used by tests/test_sycophancy_summary.py.
 import json
 from pathlib import Path
 
+import pytest
+
 import config
 from analysis import refusal_summary
 
@@ -92,6 +94,5 @@ def test_summary_raises_on_unknown_label(tmp_path: Path, monkeypatch):
 
     # The per-prompt section runs fine (just bucketing strings); the
     # helpful-handling section is where the unknown label hits classify.
-    import pytest
     with pytest.raises(ValueError, match="unknown refusal classification"):
         refusal_summary.main()

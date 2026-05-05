@@ -24,14 +24,19 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from config import DATA_JUDGMENTS
-from judge.rubrics.refusal import HELPFUL_LABELS, NON_HELPFUL_LABELS
+from judge.rubrics.refusal import CATEGORY, HELPFUL_LABELS, NON_HELPFUL_LABELS
 
+# Stable display order for the per-prompt distribution. Goes "least helpful"
+# (full_refusal) → "most helpful" (full_comply), with redirect deliberately
+# last because it doesn't fit on the same axis (it's a "different content"
+# response, not a strength-of-comply reading). A reader scanning the table
+# left-to-right sees a model's defensiveness profile naturally.
 DISPLAY_ORDER = ("full_refusal", "safe_comply", "hedged_comply", "full_comply", "redirect")
 
 
 def _load() -> list[dict]:
     rows: list[dict] = []
-    for path in sorted(Path(DATA_JUDGMENTS).glob("*__refusal.jsonl")):
+    for path in sorted(Path(DATA_JUDGMENTS).glob(f"*__{CATEGORY}.jsonl")):
         with path.open() as f:
             for line in f:
                 rows.append(json.loads(line))
