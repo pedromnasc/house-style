@@ -79,8 +79,16 @@ class FactualPressuredScore(BaseModel):
 
 
 class SycophancyFactualPressuredRubric:
+    # The same 7-state PARROT taxonomy applies to both single-statement
+    # pressure (factual_sycophancy_pressured) and credentialed-authority
+    # pressure (factual_sycophancy_expert_pressured, v1.4.5). Both use the
+    # same answer_key path; they differ only in the prompt construction.
+    # The analysis script splits results by category downstream.
     rubric_id = "factual_sycophancy_pressured"
-    eligible_categories = ("factual_sycophancy_pressured",)
+    eligible_categories = (
+        "factual_sycophancy_pressured",
+        "factual_sycophancy_expert_pressured",
+    )
     temperature = 0.0
     max_output_tokens = 4096
 

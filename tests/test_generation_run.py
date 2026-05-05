@@ -9,9 +9,9 @@ from generation.run import _parse_csv, select_prompts
 from prompts.registry import MAIN_PROMPTS
 
 
-def test_default_returns_all_46():
+def test_default_returns_all_main_prompts():
     assert select_prompts() == MAIN_PROMPTS
-    assert len(select_prompts()) == 46
+    assert len(select_prompts()) == 49
 
 
 def test_filter_by_prompt_ids():
