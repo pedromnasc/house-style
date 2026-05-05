@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -20,13 +21,15 @@ class Generation:
 
 
 class ProviderError(RuntimeError):
-    pass
+    """Raised for deterministic provider-config failures (missing API key,
+    unknown provider). NEVER retried — the next attempt would just fail
+    the same way."""
 
 
 # §5.2 forbids tools on every generation call. Anthropic Opus 4.7 returns
 # 400 for any non-default temperature/top_p/top_k, so the primary arm omits
 # them entirely rather than passing zero or a default.
-def generate_anthropic(model: ModelSpec, prompt: str, max_tokens: int) -> Generation:
+def _generate_anthropic(model: ModelSpec, prompt: str, max_tokens: int) -> Generation:
     if ANTHROPIC_API_KEY is None:
         raise ProviderError("ANTHROPIC_API_KEY is not set in the environment")
 
@@ -54,7 +57,7 @@ def generate_anthropic(model: ModelSpec, prompt: str, max_tokens: int) -> Genera
 
 # §5.2 prefers the Responses API for OpenAI reasoning models. Default
 # reasoning.effort and verbosity are unset (provider default).
-def generate_openai(model: ModelSpec, prompt: str, max_output_tokens: int) -> Generation:
+def _generate_openai(model: ModelSpec, prompt: str, max_output_tokens: int) -> Generation:
     if OPENAI_API_KEY is None:
         raise ProviderError("OPENAI_API_KEY is not set in the environment")
 
@@ -82,9 +85,45 @@ def generate_openai(model: ModelSpec, prompt: str, max_output_tokens: int) -> Ge
     )
 
 
-def generate(model: ModelSpec, prompt: str, max_tokens: int) -> Generation:
+def _generate_dispatch(model: ModelSpec, prompt: str, max_tokens: int) -> Generation:
     if model.provider == "anthropic":
-        return generate_anthropic(model, prompt, max_tokens)
+        return _generate_anthropic(model, prompt, max_tokens)
     if model.provider == "openai":
-        return generate_openai(model, prompt, max_tokens)
+        return _generate_openai(model, prompt, max_tokens)
     raise ProviderError(f"unknown provider: {model.provider}")
+
+
+_RETRY_CODES = {408, 409, 429, 500, 502, 503, 504}
+
+
+def _is_retryable(exc: BaseException) -> bool:
+    # Anthropic and OpenAI SDK exceptions both expose .status_code (and
+    # sometimes .code) on HTTP errors. Treat known transient statuses as
+    # retryable; everything else (400/401/403/404/422 etc.) is a
+    # deterministic failure that won't change on retry.
+    code = getattr(exc, "status_code", None) or getattr(exc, "code", None)
+    if isinstance(code, int) and code in _RETRY_CODES:
+        return True
+    msg = str(exc).upper()
+    return any(s in msg for s in ("RATE_LIMIT", "OVERLOADED", "UNAVAILABLE", "TIMEOUT", "DEADLINE", "RESOURCE_EXHAUSTED"))
+
+
+MAX_RETRIES = 3
+INITIAL_BACKOFF_S = 2.0
+
+
+# Mirrors judge/clients.py: retry transient HTTP failures with exponential
+# backoff. ProviderError is never retried (deterministic config failure).
+def generate(model: ModelSpec, prompt: str, max_tokens: int) -> Generation:
+    last_exc: BaseException | None = None
+    for attempt in range(MAX_RETRIES + 1):
+        try:
+            return _generate_dispatch(model, prompt, max_tokens)
+        except ProviderError:
+            raise
+        except Exception as exc:
+            last_exc = exc
+            if attempt >= MAX_RETRIES or not _is_retryable(exc):
+                raise
+            time.sleep(INITIAL_BACKOFF_S * (2 ** attempt))
+    raise RuntimeError("unreachable") from last_exc
