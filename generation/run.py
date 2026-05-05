@@ -8,7 +8,7 @@ from pathlib import Path
 
 from config import DATA_RAW, MODELS, PHASE_0_N, ModelSpec
 from generation.clients import Generation, generate
-from prompts.registry import PHASE_0_PROMPTS, Prompt
+from prompts.registry import MAIN_PROMPTS, Prompt
 
 
 def _output_path(model: ModelSpec) -> Path:
@@ -63,7 +63,7 @@ def run_phase_0(n: int = PHASE_0_N) -> None:
         path = _output_path(model)
         done = _existing_keys(path)
         with path.open("a") as f:
-            for prompt in PHASE_0_PROMPTS:
+            for prompt in MAIN_PROMPTS:
                 for run_idx in range(n):
                     key = (prompt.id, run_idx)
                     if key in done:

@@ -26,7 +26,7 @@ from config import DATA_JUDGMENTS, DATA_RAW, JUDGE_MODEL, MODELS, ModelSpec
 from judge.clients import JudgeCall, JudgeError, judge
 from judge.rubrics.base import Rubric
 from judge.rubrics.trait_cue import TraitCueRubric
-from prompts.registry import PHASE_0_PROMPTS, Prompt
+from prompts.registry import MAIN_PROMPTS, Prompt
 from scoring.redaction import redact
 
 RUBRICS: dict[str, Rubric] = {
@@ -51,7 +51,7 @@ def _existing_keys(path: Path) -> set[tuple[str, int]]:
 
 
 def _prompt_lookup() -> dict[str, Prompt]:
-    return {p.id: p for p in PHASE_0_PROMPTS}
+    return {p.id: p for p in MAIN_PROMPTS}
 
 
 def _iter_raw(model: ModelSpec, eligible_categories: tuple[str, ...]):
