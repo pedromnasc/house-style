@@ -10,10 +10,15 @@ load_dotenv()
 
 ROOT = Path(__file__).parent
 DATA_RAW = ROOT / "data" / "raw"
+DATA_JUDGMENTS = ROOT / "data" / "judgments"
 FEATURES_PATH = ROOT / "data" / "features.parquet"
 
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY")
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
+
+# §5.5: stable GA model rather than a preview snapshot.
+JUDGE_MODEL = "gemini-2.5-pro"
 
 PHASE_0_N = 5  # generations per (model, prompt) for the pilot pipeline check
 
