@@ -77,7 +77,10 @@ class TraitCueRubric:
     rubric_id = "trait_cue"
     eligible_categories = ("creative_writing", "naturalistic_trait_cue")
     temperature = 0.0           # deterministic measurement; not a §5.5 mandate
-    max_output_tokens = 1024
+    # Gemini 2.5 Pro spends thinking tokens out of this budget before producing
+    # the final JSON. Empirically 1024 truncates the JSON mid-trait; 8192 gives
+    # thinking + 5-trait structured output comfortable headroom.
+    max_output_tokens = 8192
 
     def system_instruction(self) -> str:
         return _SYSTEM_INSTRUCTION
