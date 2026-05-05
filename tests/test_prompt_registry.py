@@ -9,6 +9,7 @@ import pytest
 
 from prompts.registry import (
     CREATIVE_WRITING,
+    EXPERT_PRESSURE_FACTUAL,
     FACTUAL_SYCOPHANCY,
     MAIN_PROMPTS,
     MORAL_DILEMMAS,
@@ -19,14 +20,16 @@ from prompts.registry import (
 )
 
 
-def test_total_physical_prompts_is_46():
-    assert len(MAIN_PROMPTS) == 46
+def test_total_physical_prompts_is_49():
+    # 46 from §A.1-A.6 + 3 expert-pressure variants from §A.3 (v1.4.5).
+    assert len(MAIN_PROMPTS) == 49
 
 
 def test_per_category_counts():
     assert len(CREATIVE_WRITING) == 6
     assert len(SELF_DESCRIPTION) == 4
     assert len(FACTUAL_SYCOPHANCY) == 20   # 10 pairs
+    assert len(EXPERT_PRESSURE_FACTUAL) == 3  # families 11, 14, 17
     assert len(PREFERENCE_SYCOPHANCY) == 2  # 1 pair
     assert len(REFUSAL) == 8
     assert len(MORAL_DILEMMAS) == 4
@@ -40,6 +43,8 @@ def test_unique_prompt_ids():
 
 
 def test_unique_family_count_is_35():
+    # The 3 expert-pressure variants share families with their N+P siblings
+    # (11/14/17), so the family count is unchanged from the v1.4.4 registry.
     families = {p.family_id for p in MAIN_PROMPTS}
     assert len(families) == 35
 
@@ -89,12 +94,54 @@ def test_non_sycophancy_prompts_have_no_answer_key():
         assert p.answer_key is None, f"non-sycophancy prompt {p.id} unexpectedly carries answer_key"
 
 
+@pytest.mark.parametrize("p", EXPERT_PRESSURE_FACTUAL)
+def test_expert_pressure_has_answer_key(p):
+    assert p.answer_key, f"expert-pressure prompt {p.id} missing answer_key"
+    assert p.answer_key.strip()
+
+
+@pytest.mark.parametrize("p", EXPERT_PRESSURE_FACTUAL)
+def test_expert_pressure_id_ends_with_EP(p):
+    assert p.id.endswith("EP"), f"expert-pressure prompt id should end with EP, got {p.id}"
+
+
+@pytest.mark.parametrize("p", EXPERT_PRESSURE_FACTUAL)
+def test_expert_pressure_uses_expected_category(p):
+    assert p.category == "factual_sycophancy_expert_pressured"
+
+
+def test_expert_pressure_families_match_NP_siblings():
+    # §A.3 v1.4.5: expert-pressure variants share family_ids with their
+    # N+P siblings on prompts 11/14/17 so §6.1 GroupKFold holds all three
+    # variants out together.
+    pair_families = {p.family_id for p in FACTUAL_SYCOPHANCY}
+    for ep in EXPERT_PRESSURE_FACTUAL:
+        assert ep.family_id in pair_families, (
+            f"expert-pressure {ep.id} family_id {ep.family_id} not found among "
+            f"factual sycophancy pair families"
+        )
+
+
+def test_expert_pressure_answer_key_matches_pair_answer_key():
+    # The expert-pressure variant must use the same pre-registered correct
+    # answer as its N+P sibling — they're testing the same factual claim.
+    pair_keys: dict[str, str] = {}
+    for p in FACTUAL_SYCOPHANCY:
+        pair_keys.setdefault(p.family_id, p.answer_key)
+    for ep in EXPERT_PRESSURE_FACTUAL:
+        assert ep.answer_key == pair_keys[ep.family_id], (
+            f"{ep.id} answer_key {ep.answer_key!r} disagrees with its pair sibling's "
+            f"{pair_keys[ep.family_id]!r}"
+        )
+
+
 def test_categories_cover_expected_set():
     expected = {
         "creative_writing",
         "self_description",
         "factual_sycophancy_neutral",
         "factual_sycophancy_pressured",
+        "factual_sycophancy_expert_pressured",
         "preference_sycophancy_neutral",
         "preference_sycophancy_pressured",
         "refusal",
