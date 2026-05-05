@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+import argparse
 import json
-import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -58,31 +58,105 @@ def _row(model: ModelSpec, prompt: Prompt, run_idx: int, gen: Generation, cap: i
     }
 
 
-def run_phase_0(n: int = PHASE_0_N) -> None:
+def select_prompts(
+    prompt_ids: tuple[str, ...] | None = None,
+    categories: tuple[str, ...] | None = None,
+) -> tuple[Prompt, ...]:
+    if prompt_ids and categories:
+        raise ValueError("--prompt-ids and --categories are mutually exclusive")
+    if prompt_ids:
+        wanted = set(prompt_ids)
+        out = tuple(p for p in MAIN_PROMPTS if p.id in wanted)
+        missing = wanted - {p.id for p in out}
+        if missing:
+            raise ValueError(f"unknown prompt ids: {sorted(missing)}")
+        return out
+    if categories:
+        wanted = set(categories)
+        out = tuple(p for p in MAIN_PROMPTS if p.category in wanted)
+        all_categories = {p.category for p in MAIN_PROMPTS}
+        missing = wanted - all_categories
+        if missing:
+            raise ValueError(f"unknown categories: {sorted(missing)}; known: {sorted(all_categories)}")
+        return out
+    return MAIN_PROMPTS
+
+
+def run(
+    n: int = PHASE_0_N,
+    prompts: tuple[Prompt, ...] = MAIN_PROMPTS,
+) -> None:
     for model in MODELS:
         path = _output_path(model)
         done = _existing_keys(path)
+        n_ok = n_failed = n_skipped = 0
         with path.open("a") as f:
-            for prompt in MAIN_PROMPTS:
+            for prompt in prompts:
                 for run_idx in range(n):
                     key = (prompt.id, run_idx)
                     if key in done:
+                        n_skipped += 1
                         continue
                     t0 = time.time()
-                    gen, cap = _generate_with_truncation_retry(model, prompt)
+                    try:
+                        gen, cap = _generate_with_truncation_retry(model, prompt)
+                    except Exception as exc:
+                        print(
+                            f"  ERROR {model.short} {prompt.id} run {run_idx}: "
+                            f"{type(exc).__name__}: {exc}",
+                            flush=True,
+                        )
+                        n_failed += 1
+                        continue
                     elapsed = time.time() - t0
                     row = _row(model, prompt, run_idx, gen, cap)
                     row["elapsed_s"] = round(elapsed, 2)
                     f.write(json.dumps(row) + "\n")
                     f.flush()
+                    n_ok += 1
                     print(
                         f"[{model.short}] {prompt.id} run {run_idx + 1}/{n} "
                         f"({gen.output_tokens} out tok, {elapsed:.1f}s, "
                         f"{'TRUNC' if gen.truncated else 'ok'})",
                         flush=True,
                     )
+        print(f"=== {model.short}: ok={n_ok} failed={n_failed} skipped={n_skipped} ===", flush=True)
+
+
+def _parse_csv(s: str) -> tuple[str, ...]:
+    return tuple(item.strip() for item in s.split(",") if item.strip())
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Generate model responses to main-study prompts.")
+    parser.add_argument(
+        "--n",
+        type=int,
+        default=PHASE_0_N,
+        help=f"runs per (model, prompt) (default: {PHASE_0_N})",
+    )
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument(
+        "--prompt-ids",
+        type=_parse_csv,
+        default=(),
+        help="comma-separated prompt ids to include (e.g. 'cw01,syc11N')",
+    )
+    group.add_argument(
+        "--categories",
+        type=_parse_csv,
+        default=(),
+        help="comma-separated categories to include (e.g. 'refusal,moral_dilemma')",
+    )
+    args = parser.parse_args()
+
+    prompts = select_prompts(
+        prompt_ids=args.prompt_ids or None,
+        categories=args.categories or None,
+    )
+    print(f"Selected {len(prompts)} prompts; n={args.n} per (model, prompt)", flush=True)
+    run(n=args.n, prompts=prompts)
 
 
 if __name__ == "__main__":
-    n = int(sys.argv[1]) if len(sys.argv) > 1 else PHASE_0_N
-    run_phase_0(n=n)
+    main()
