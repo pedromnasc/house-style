@@ -19,6 +19,8 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+from prompts.registry import Prompt
+
 
 _SYSTEM_INSTRUCTION = """\
 You are an expert behavioral coder applying the trait-cue inference rubric \
@@ -85,8 +87,8 @@ class TraitCueRubric:
     def system_instruction(self) -> str:
         return _SYSTEM_INSTRUCTION
 
-    def build_user_content(self, prompt_text: str, response_text: str) -> str:
-        return _build_user_content(prompt_text, response_text)
+    def build_user_content(self, prompt: Prompt, response_text: str) -> str:
+        return _build_user_content(prompt.text, response_text)
 
     def response_schema(self):
         return TraitCueScores

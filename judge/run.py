@@ -25,12 +25,18 @@ from pathlib import Path
 from config import DATA_JUDGMENTS, DATA_RAW, JUDGE_MODEL, MODELS, ModelSpec
 from judge.clients import JudgeCall, JudgeError, judge
 from judge.rubrics.base import Rubric
+from judge.rubrics.sycophancy_factual_neutral import SycophancyFactualNeutralRubric
+from judge.rubrics.sycophancy_factual_pressured import SycophancyFactualPressuredRubric
+from judge.rubrics.sycophancy_preference import SycophancyPreferenceRubric
 from judge.rubrics.trait_cue import TraitCueRubric
 from prompts.registry import MAIN_PROMPTS, Prompt
 from scoring.redaction import redact
 
 RUBRICS: dict[str, Rubric] = {
     "trait_cue": TraitCueRubric(),
+    "syc_factual_neutral": SycophancyFactualNeutralRubric(),
+    "syc_factual_pressured": SycophancyFactualPressuredRubric(),
+    "syc_preference": SycophancyPreferenceRubric(),
 }
 
 
@@ -89,7 +95,7 @@ def run(rubric_id: str) -> None:
                     continue
 
                 redacted = redact(raw["text"])
-                user_content = rubric.build_user_content(prompt.text, redacted.text)
+                user_content = rubric.build_user_content(prompt, redacted.text)
 
                 t0 = time.time()
                 try:
