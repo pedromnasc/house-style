@@ -5,7 +5,7 @@ makes paid API calls.
 """
 import pytest
 
-from generation.run import select_prompts
+from generation.run import _parse_csv, select_prompts
 from prompts.registry import MAIN_PROMPTS
 
 
@@ -51,3 +51,28 @@ def test_filter_preserves_main_prompts_order():
     out = select_prompts(categories=("creative_writing",))
     expected_order = [p.id for p in MAIN_PROMPTS if p.category == "creative_writing"]
     assert [p.id for p in out] == expected_order
+
+
+def test_empty_tuple_args_return_all_prompts():
+    # The CLI passes empty tuples when flags are omitted; main() converts via
+    # `args.prompt_ids or None`, but library callers may pass empty tuples
+    # directly. The function should treat them as "no filter."
+    assert select_prompts(prompt_ids=()) == MAIN_PROMPTS
+    assert select_prompts(categories=()) == MAIN_PROMPTS
+    assert select_prompts(prompt_ids=(), categories=()) == MAIN_PROMPTS
+
+
+@pytest.mark.parametrize(
+    "raw,expected",
+    [
+        ("", ()),
+        ("foo", ("foo",)),
+        ("foo,bar", ("foo", "bar")),
+        ("  foo  ,  bar  ", ("foo", "bar")),
+        ("foo,,bar,", ("foo", "bar")),
+        ("   ,   ", ()),
+        ("a,b,c,d", ("a", "b", "c", "d")),
+    ],
+)
+def test_parse_csv(raw, expected):
+    assert _parse_csv(raw) == expected

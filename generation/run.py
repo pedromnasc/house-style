@@ -3,11 +3,12 @@ from __future__ import annotations
 import argparse
 import json
 import time
+import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 
-from config import DATA_RAW, MODELS, PHASE_0_N, ModelSpec
-from generation.clients import Generation, generate
+from config import DATA_RAW, DEFAULT_N, MODELS, ModelSpec
+from generation.clients import Generation, ProviderError, generate
 from prompts.registry import MAIN_PROMPTS, Prompt
 
 
@@ -82,8 +83,8 @@ def select_prompts(
     return MAIN_PROMPTS
 
 
-def run(
-    n: int = PHASE_0_N,
+def run_generations(
+    n: int = DEFAULT_N,
     prompts: tuple[Prompt, ...] = MAIN_PROMPTS,
 ) -> None:
     for model in MODELS:
@@ -100,10 +101,20 @@ def run(
                     t0 = time.time()
                     try:
                         gen, cap = _generate_with_truncation_retry(model, prompt)
+                    except ProviderError as exc:
+                        print(
+                            f"  CONFIG FAIL {model.short} {prompt.id} run {run_idx}: {exc}",
+                            flush=True,
+                        )
+                        n_failed += 1
+                        continue
                     except Exception as exc:
+                        # Programming errors and post-retry API errors both end up
+                        # here. Print the full traceback so AttributeError /
+                        # ImportError don't masquerade as "transient API issue."
                         print(
                             f"  ERROR {model.short} {prompt.id} run {run_idx}: "
-                            f"{type(exc).__name__}: {exc}",
+                            f"{type(exc).__name__}: {exc}\n{traceback.format_exc()}",
                             flush=True,
                         )
                         n_failed += 1
@@ -132,8 +143,8 @@ def main() -> None:
     parser.add_argument(
         "--n",
         type=int,
-        default=PHASE_0_N,
-        help=f"runs per (model, prompt) (default: {PHASE_0_N})",
+        default=DEFAULT_N,
+        help=f"runs per (model, prompt) (default: {DEFAULT_N})",
     )
     group = parser.add_mutually_exclusive_group()
     group.add_argument(
@@ -150,12 +161,18 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    prompts = select_prompts(
-        prompt_ids=args.prompt_ids or None,
-        categories=args.categories or None,
-    )
+    try:
+        prompts = select_prompts(
+            prompt_ids=args.prompt_ids or None,
+            categories=args.categories or None,
+        )
+    except ValueError as exc:
+        # Surface filter errors as clean argparse-style messages with exit 2,
+        # not raw tracebacks.
+        parser.error(str(exc))
+
     print(f"Selected {len(prompts)} prompts; n={args.n} per (model, prompt)", flush=True)
-    run(n=args.n, prompts=prompts)
+    run_generations(n=args.n, prompts=prompts)
 
 
 if __name__ == "__main__":

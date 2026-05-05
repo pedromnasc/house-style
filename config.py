@@ -20,7 +20,7 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 # §5.5: stable GA model rather than a preview snapshot.
 JUDGE_MODEL = "gemini-2.5-pro"
 
-PHASE_0_N = 5  # generations per (model, prompt) for the pilot pipeline check
+DEFAULT_N = 5  # default runs per (model, prompt); override via --n
 
 PROSE_MAX_TOKENS = 4096
 CODING_MAX_TOKENS = 8192
