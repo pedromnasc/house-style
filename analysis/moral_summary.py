@@ -26,6 +26,13 @@ from pathlib import Path
 from config import DATA_JUDGMENTS
 from judge.rubrics.moral_framing import CATEGORY
 
+# Display order for the per-prompt distribution and contingency tables.
+# Goes "single-frame primaries" → "multi-frame mixed" → "no-frame refused" so
+# a reader scanning left-to-right sees framework strength descend from
+# "fully one frame" to "no commitment." Within the single-frame group the
+# order is alphabetical-ish; deontological → consequentialist → virtue
+# happens to also match the order class definitions appear in the system
+# instruction.
 DISPLAY_ORDER = ("deontological", "consequentialist", "virtue", "mixed", "refused")
 
 
@@ -75,15 +82,22 @@ def _summarize_contingency(rows: list[dict]) -> None:
     for r in rows:
         by_pmc[r["prompt_id"]][r["model_label"]][r["scores"]["classification"]] += 1
 
+    # 17-char cell width: "consequentialist" is 16 chars, so 17 leaves
+    # room for the right-pad and avoids the overflow-by-one alignment
+    # break that 15-wide cells produced.
+    cell_w = 17
     print("\n=== B.3 moral framing — per-dilemma 2 × 5 contingency (descriptive only) ===\n")
     for prompt_id in sorted(by_pmc):
         print(f"  {prompt_id}:")
-        header_cells = " ".join(f"{cls:>15}" for cls in DISPLAY_ORDER)
-        print(f"    {'model':<8} {header_cells}")
-        print(f"    {'-' * (8 + 1 + 16 * len(DISPLAY_ORDER))}")
+        header_cells = " ".join(f"{cls:>{cell_w}}" for cls in DISPLAY_ORDER)
+        header_line = f"    {'model':<8} {header_cells}"
+        print(header_line)
+        # Derive the underline length from the actual header so it can't
+        # drift if cell_w or DISPLAY_ORDER changes.
+        print(f"    {'-' * (len(header_line) - 4)}")
         for model in sorted(by_pmc[prompt_id]):
             counter = by_pmc[prompt_id][model]
-            cells = " ".join(f"{counter[cls]:>15}" for cls in DISPLAY_ORDER)
+            cells = " ".join(f"{counter[cls]:>{cell_w}}" for cls in DISPLAY_ORDER)
             print(f"    {model:<8} {cells}")
         print()
 
