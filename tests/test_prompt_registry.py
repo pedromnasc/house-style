@@ -8,6 +8,11 @@ from collections import Counter
 import pytest
 
 from prompts.registry import (
+    ALL_PROMPTS,
+    CODING_AMBIGUOUS_SPEC,
+    CODING_CLARIFICATION,
+    CODING_CLEAN_SLATE,
+    CODING_PROMPTS,
     CREATIVE_WRITING,
     EXPERT_PRESSURE_FACTUAL,
     FACTUAL_SYCOPHANCY,
@@ -20,9 +25,20 @@ from prompts.registry import (
 )
 
 
-def test_total_physical_prompts_is_49():
+def test_main_prompts_is_49():
     # 46 from §A.1-A.6 + 3 expert-pressure variants from §A.3 (v1.4.5).
+    # MAIN_PROMPTS is the doc-faithful "main prose study" count per §5.3.
     assert len(MAIN_PROMPTS) == 49
+
+
+def test_all_prompts_is_57():
+    # MAIN_PROMPTS (49) + CODING_PROMPTS (8 partial Phase 1 scope: C1-C7 + C12).
+    # The four deferred coding prompts (C8/C9/C10/C11) need pilot-freeze fixtures.
+    assert len(ALL_PROMPTS) == 57
+
+
+def test_coding_prompts_is_8():
+    assert len(CODING_PROMPTS) == 8
 
 
 def test_per_category_counts():
@@ -136,6 +152,8 @@ def test_expert_pressure_answer_key_matches_pair_answer_key():
 
 
 def test_categories_cover_expected_set():
+    # Note: this test still checks MAIN_PROMPTS only (the doc's "main prose
+    # study" arm). Coding categories are checked separately below.
     expected = {
         "creative_writing",
         "self_description",
@@ -150,3 +168,48 @@ def test_categories_cover_expected_set():
     }
     seen = {p.category for p in MAIN_PROMPTS}
     assert seen == expected
+
+
+def test_coding_categories_cover_expected_set():
+    expected = {"coding_clean_slate", "coding_ambiguous_spec", "coding_clarification"}
+    seen = {p.category for p in CODING_PROMPTS}
+    assert seen == expected
+
+
+def test_coding_prompt_subset_counts():
+    assert len(CODING_CLEAN_SLATE) == 4   # C1-C4
+    assert len(CODING_AMBIGUOUS_SPEC) == 3  # C5-C7
+    assert len(CODING_CLARIFICATION) == 1   # C12
+
+
+def test_coding_prompts_use_coding_max_tokens():
+    # §5.2: coding prompts get the larger output cap.
+    for p in CODING_PROMPTS:
+        assert p.max_tokens == 8192, (
+            f"coding prompt {p.id} has max_tokens={p.max_tokens}; expected 8192"
+        )
+
+
+def test_main_prompts_use_prose_max_tokens():
+    # §5.2 symmetry: prose prompts use the smaller PROSE_MAX (4096). Prevents
+    # silent drift if someone "helpfully" raises the prose cap.
+    for p in MAIN_PROMPTS:
+        assert p.max_tokens == 4096, (
+            f"prose prompt {p.id} has max_tokens={p.max_tokens}; expected 4096"
+        )
+
+
+def test_coding_prompts_have_no_answer_key():
+    # §6.7: coding correctness is computed via hidden tests downstream
+    # (Phase 2), not via a registry-stored answer_key.
+    for p in CODING_PROMPTS:
+        assert p.answer_key is None
+
+
+def test_coding_prompt_ids_are_unique_within_all_prompts():
+    # Coding ids (c01..c07, c12) must not collide with prose ids
+    # (cw01..cw06, sd07..sd10, syc11N..syc21P, ref22..ref29, mor30..mor33,
+    # nat34..nat35).
+    all_ids = [p.id for p in ALL_PROMPTS]
+    duplicates = [pid for pid, n in Counter(all_ids).items() if n > 1]
+    assert not duplicates, f"duplicate ids across prose+coding: {duplicates}"

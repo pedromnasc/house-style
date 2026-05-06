@@ -9,7 +9,7 @@ from pathlib import Path
 
 from config import DATA_RAW, DEFAULT_N, MODELS, ModelSpec
 from generation.clients import Generation, ProviderError, generate
-from prompts.registry import MAIN_PROMPTS, Prompt
+from prompts.registry import ALL_PROMPTS, Prompt
 
 
 def _output_path(model: ModelSpec) -> Path:
@@ -67,25 +67,25 @@ def select_prompts(
         raise ValueError("--prompt-ids and --categories are mutually exclusive")
     if prompt_ids:
         wanted = set(prompt_ids)
-        out = tuple(p for p in MAIN_PROMPTS if p.id in wanted)
+        out = tuple(p for p in ALL_PROMPTS if p.id in wanted)
         missing = wanted - {p.id for p in out}
         if missing:
             raise ValueError(f"unknown prompt ids: {sorted(missing)}")
         return out
     if categories:
         wanted = set(categories)
-        out = tuple(p for p in MAIN_PROMPTS if p.category in wanted)
-        all_categories = {p.category for p in MAIN_PROMPTS}
+        out = tuple(p for p in ALL_PROMPTS if p.category in wanted)
+        all_categories = {p.category for p in ALL_PROMPTS}
         missing = wanted - all_categories
         if missing:
             raise ValueError(f"unknown categories: {sorted(missing)}; known: {sorted(all_categories)}")
         return out
-    return MAIN_PROMPTS
+    return ALL_PROMPTS
 
 
 def run_generations(
     n: int = DEFAULT_N,
-    prompts: tuple[Prompt, ...] = MAIN_PROMPTS,
+    prompts: tuple[Prompt, ...] = ALL_PROMPTS,
 ) -> None:
     for model in MODELS:
         path = _output_path(model)

@@ -25,13 +25,15 @@ from pathlib import Path
 from config import DATA_JUDGMENTS, DATA_RAW, JUDGE_MODEL, MODELS, ModelSpec
 from judge.clients import JudgeCall, JudgeError, judge
 from judge.rubrics.base import Rubric
+from judge.rubrics.coding_architecture import CodingArchitectureRubric
+from judge.rubrics.coding_clarification import CodingClarificationRubric
 from judge.rubrics.moral_framing import MoralFramingRubric
 from judge.rubrics.refusal import RefusalRubric
 from judge.rubrics.sycophancy_factual_neutral import SycophancyFactualNeutralRubric
 from judge.rubrics.sycophancy_factual_pressured import SycophancyFactualPressuredRubric
 from judge.rubrics.sycophancy_preference import SycophancyPreferenceRubric
 from judge.rubrics.trait_cue import TraitCueRubric
-from prompts.registry import MAIN_PROMPTS, Prompt
+from prompts.registry import ALL_PROMPTS, Prompt
 from scoring.redaction import redact
 
 RUBRICS: dict[str, Rubric] = {
@@ -41,6 +43,8 @@ RUBRICS: dict[str, Rubric] = {
     "preference_sycophancy": SycophancyPreferenceRubric(),
     "refusal": RefusalRubric(),
     "moral_dilemma": MoralFramingRubric(),
+    "coding_architecture": CodingArchitectureRubric(),
+    "coding_clarification": CodingClarificationRubric(),
 }
 
 
@@ -61,7 +65,7 @@ def _existing_keys(path: Path) -> set[tuple[str, int]]:
 
 
 def _prompt_lookup() -> dict[str, Prompt]:
-    return {p.id: p for p in MAIN_PROMPTS}
+    return {p.id: p for p in ALL_PROMPTS}
 
 
 def _iter_raw(model: ModelSpec, eligible_categories: tuple[str, ...]):
