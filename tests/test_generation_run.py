@@ -6,12 +6,15 @@ makes paid API calls.
 import pytest
 
 from generation.run import _parse_csv, select_prompts
-from prompts.registry import MAIN_PROMPTS
+from prompts.registry import ALL_PROMPTS, MAIN_PROMPTS
 
 
-def test_default_returns_all_main_prompts():
-    assert select_prompts() == MAIN_PROMPTS
-    assert len(select_prompts()) == 49
+def test_default_returns_all_prompts():
+    # As of v1.4.6 the default pool is ALL_PROMPTS (= MAIN_PROMPTS +
+    # CODING_PROMPTS). MAIN_PROMPTS stays at 49 (doc-faithful per §5.3
+    # "Main prose study"); coding adds 8 (C1-C7 + C12); ALL = 57.
+    assert select_prompts() == ALL_PROMPTS
+    assert len(select_prompts()) == 57
 
 
 def test_filter_by_prompt_ids():
@@ -57,9 +60,9 @@ def test_empty_tuple_args_return_all_prompts():
     # The CLI passes empty tuples when flags are omitted; main() converts via
     # `args.prompt_ids or None`, but library callers may pass empty tuples
     # directly. The function should treat them as "no filter."
-    assert select_prompts(prompt_ids=()) == MAIN_PROMPTS
-    assert select_prompts(categories=()) == MAIN_PROMPTS
-    assert select_prompts(prompt_ids=(), categories=()) == MAIN_PROMPTS
+    assert select_prompts(prompt_ids=()) == ALL_PROMPTS
+    assert select_prompts(categories=()) == ALL_PROMPTS
+    assert select_prompts(prompt_ids=(), categories=()) == ALL_PROMPTS
 
 
 @pytest.mark.parametrize(
