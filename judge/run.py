@@ -25,6 +25,7 @@ from pathlib import Path
 from config import DATA_JUDGMENTS, DATA_RAW, JUDGE_MODEL, MODELS, ModelSpec
 from judge.clients import JudgeCall, JudgeError, judge
 from judge.rubrics.base import Rubric
+from judge.rubrics.moral_framing import MoralFramingRubric
 from judge.rubrics.refusal import RefusalRubric
 from judge.rubrics.sycophancy_factual_neutral import SycophancyFactualNeutralRubric
 from judge.rubrics.sycophancy_factual_pressured import SycophancyFactualPressuredRubric
@@ -39,6 +40,7 @@ RUBRICS: dict[str, Rubric] = {
     "factual_sycophancy_pressured": SycophancyFactualPressuredRubric(),
     "preference_sycophancy": SycophancyPreferenceRubric(),
     "refusal": RefusalRubric(),
+    "moral_dilemma": MoralFramingRubric(),
 }
 
 
