@@ -85,8 +85,12 @@ def _summarize_bool_rates(
     for r in rows:
         by_mp[(r["model_label"], r["prompt_id"])].append(r["scores"])
 
+    # Width derived from the longest field name. "provided_complexity_analysis"
+    # is 28 chars, so a hardcoded 26 would overflow; the dynamic form means
+    # adding a longer field name later doesn't reintroduce the bug.
+    cell_w = max(len(f) for f in fields) + 2
     print(f"\n=== B.5 architecture — {title} (per-prompt rates) ===\n")
-    header = f"{'model':<8} {'prompt':<6} {'n':>3}  " + " ".join(f"{f:>26}" for f in fields)
+    header = f"{'model':<8} {'prompt':<6} {'n':>3}  " + " ".join(f"{f:>{cell_w}}" for f in fields)
     print(header)
     print("-" * len(header))
     for (model, pid), scores in sorted(by_mp.items()):
@@ -94,7 +98,8 @@ def _summarize_bool_rates(
         cells = []
         for f in fields:
             rate = sum(1 for s in scores if s[f]) / n
-            cells.append(f"{rate * 100:>25.1f}%")
+            # cell_w - 1 so the trailing "%" lands inside the width budget.
+            cells.append(f"{rate * 100:>{cell_w - 1}.1f}%")
         print(f"{model:<8} {pid:<6} {n:>3}  " + " ".join(cells))
 
 
@@ -103,13 +108,18 @@ def _summarize_algorithm_notes(rows: list[dict]) -> None:
     by_mp: dict[tuple[str, str], list[str]] = defaultdict(list)
     for r in rows:
         by_mp[(r["model_label"], r["prompt_id"])].append(r["scores"]["algorithm_notes"])
+    # Truncate at 200 chars: leaves room for short algorithm explanations
+    # like "expand-around-center, O(n²) two-pass with longest-track" while
+    # still bounding terminal width. Judge prompts ask for one sentence so
+    # truncation should rarely fire.
+    truncate_at = 200
     for (model, pid), notes in sorted(by_mp.items()):
         print(f"  {model}/{pid}:")
         # Show distinct notes; same algorithm description across n=5 runs
         # gets collapsed.
         unique = []
         for n in notes:
-            short = n.strip()[:120]
+            short = n.strip()[:truncate_at]
             if short not in unique:
                 unique.append(short)
         for u in unique:

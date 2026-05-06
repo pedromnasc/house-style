@@ -1,10 +1,11 @@
 """
 Main-study prompt registry. Transcribes Appendix A.1-A.6 from study_design.md
-verbatim. A.7 (coding sub-study, n=12) is partially included as of v1.4.6:
-the eight prompts that do not require pilot-freeze fixtures land here
-(C1-C7 + C12). The four that DO need fixtures (C8/C9 buggy code with
-hidden tests, C10/C11 messy code with behavior-preservation tests) remain
-deferred to a Phase 2 fixture-freeze PR.
+verbatim. A.7 (coding sub-study, n=12) is partially implemented: the eight
+prompts that do not require pilot-freeze fixtures land here (C1-C7 + C12).
+The four that DO need fixtures (C8/C9 buggy code with hidden tests,
+C10/C11 messy code with behavior-preservation tests) remain deferred to
+a Phase 2 fixture-freeze PR. Implementing a documented prompt subset is
+not a protocol revision; the doc stays at v1.4.5 until C8-C11 land.
 
 MAIN_PROMPTS stays at the doc-defined 49 (per §5.3 "Main prose study").
 Coding prompts live in CODING_PROMPTS. ALL_PROMPTS aggregates both for

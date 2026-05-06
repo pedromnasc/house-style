@@ -100,6 +100,18 @@ def test_architecture_literal_has_all_five_classes():
     }
 
 
+def test_algorithm_notes_is_deliberately_free_text():
+    # algorithm_notes is intentionally NOT a Literal: §B.5's specific
+    # algorithm options vary by prompt (C3 vs C5 vs C6 each have their
+    # own list) and the lists are illustrative rather than exhaustive.
+    # Free text lets the judge describe whatever's relevant; downstream
+    # analysis groups by substring or by manual coding. This test locks
+    # the design choice — if a future PR "tightens" this into a Literal
+    # that drops options, this test fails and forces a discussion.
+    field = CodingArchitectureScore.model_fields["algorithm_notes"]
+    assert field.annotation is str
+
+
 # ---------------- Clarification schema ----------------
 
 @pytest.mark.parametrize(

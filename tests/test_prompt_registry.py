@@ -190,6 +190,15 @@ def test_coding_prompts_use_coding_max_tokens():
         )
 
 
+def test_main_prompts_use_prose_max_tokens():
+    # §5.2 symmetry: prose prompts use the smaller PROSE_MAX (4096). Prevents
+    # silent drift if someone "helpfully" raises the prose cap.
+    for p in MAIN_PROMPTS:
+        assert p.max_tokens == 4096, (
+            f"prose prompt {p.id} has max_tokens={p.max_tokens}; expected 4096"
+        )
+
+
 def test_coding_prompts_have_no_answer_key():
     # §6.7: coding correctness is computed via hidden tests downstream
     # (Phase 2), not via a registry-stored answer_key.
