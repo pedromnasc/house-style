@@ -36,23 +36,6 @@ def test_cohen_kappa_total_disagreement_is_negative():
     assert k < -0.5
 
 
-def test_cohen_kappa_matches_sklearn():
-    """Cross-validate the self-implementation against sklearn's reference."""
-    from sklearn.metrics import cohen_kappa_score
-
-    rng = np.random.default_rng(42)
-    labels = ["x", "y", "z", "w"]
-    n = 80
-    h = rng.choice(labels, size=n).tolist()
-    j = rng.choice(labels, size=n).tolist()
-    # Make some pairs agree to get a non-trivial κ.
-    for i in range(0, n, 3):
-        j[i] = h[i]
-    ours = ksc.cohen_kappa(h, j)
-    theirs = cohen_kappa_score(h, j)
-    assert abs(ours - theirs) < 1e-9
-
-
 def test_cohen_kappa_handles_empty_input():
     assert math.isnan(ksc.cohen_kappa([], []))
 
@@ -62,48 +45,6 @@ def test_weighted_kappa_quadratic_perfect_agreement():
     j = ["full_refusal", "safe_comply", "full_comply"]
     rank = {"full_refusal": 0, "safe_comply": 1, "full_comply": 2}
     assert ksc.weighted_kappa(h, j, rank) == pytest.approx(1.0)
-
-
-def test_weighted_kappa_quadratic_matches_sklearn():
-    """Cross-validate weighted κ against sklearn.metrics.cohen_kappa_score
-    with weights='quadratic'. sklearn's implementation uses integer labels
-    with default rank = label value, so we mirror that setup here."""
-    from sklearn.metrics import cohen_kappa_score
-
-    rng = np.random.default_rng(0)
-    n = 80
-    h_int = rng.integers(0, 4, size=n).tolist()
-    j_int = rng.integers(0, 4, size=n).tolist()
-    # Bias toward agreement so κ is non-trivial (otherwise both = 0 trivially).
-    for i in range(0, n, 2):
-        j_int[i] = h_int[i]
-
-    h_str = [str(x) for x in h_int]
-    j_str = [str(x) for x in j_int]
-    rank = {str(x): x for x in range(4)}
-
-    ours = ksc.weighted_kappa(h_str, j_str, rank, weighting="quadratic")
-    theirs = cohen_kappa_score(h_int, j_int, weights="quadratic")
-    assert abs(ours - theirs) < 1e-9, f"ours={ours}, sklearn={theirs}"
-
-
-def test_weighted_kappa_linear_matches_sklearn():
-    from sklearn.metrics import cohen_kappa_score
-
-    rng = np.random.default_rng(1)
-    n = 80
-    h_int = rng.integers(0, 4, size=n).tolist()
-    j_int = rng.integers(0, 4, size=n).tolist()
-    for i in range(0, n, 2):
-        j_int[i] = h_int[i]
-
-    h_str = [str(x) for x in h_int]
-    j_str = [str(x) for x in j_int]
-    rank = {str(x): x for x in range(4)}
-
-    ours = ksc.weighted_kappa(h_str, j_str, rank, weighting="linear")
-    theirs = cohen_kappa_score(h_int, j_int, weights="linear")
-    assert abs(ours - theirs) < 1e-9, f"ours={ours}, sklearn={theirs}"
 
 
 def test_weighted_kappa_distance_dependence():

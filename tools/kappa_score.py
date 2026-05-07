@@ -2,23 +2,13 @@
 
 Reads the blind file (which the human coder has filled in with
 `human_classification` values) and the key file (judge labels), joins
-them on `row_id`, and reports:
+them on `row_id`, and reports Cohen's κ + bootstrap CI; weighted κ is
+opt-in via `--ordinal label=rank,...`.
 
-  - n coded vs n total in subsample
-  - Cohen's κ (nominal)
-  - Optional: weighted (linear / quadratic) κ for ordinal rubrics, when
-    --ordinal is supplied as a comma-separated rank list
-  - Bootstrap 95% CI for κ via paired resampling over coded rows
-
-§5.5 says "compute Cohen's κ (categorical) or weighted κ / ICC
-(ordinal)". This module defaults to Cohen's; weighted is opt-in per
-run rather than baked into per-rubric config so future rubric additions
-don't need to touch this file.
-
-Phase 1 readback expectation: §6 Phase 6 sets the "downgrade to
-exploratory" threshold at κ < 0.6. We don't enforce that here — the
-report just lays out the number; downstream protocol decisions
-(downgrade vs amend) are §10 / changelog territory.
+§5.5: "compute Cohen's κ (categorical) or weighted κ / ICC (ordinal)".
+§6 Phase 6 threshold: κ < 0.6 -> downgrade affected analysis to
+exploratory. The harness reports the number; protocol decisions live
+in the changelog.
 
 Usage:
   python -m tools.kappa_score --rubric refusal
@@ -29,10 +19,12 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import warnings
 from collections import Counter
 from pathlib import Path
 
 import numpy as np
+from sklearn.metrics import cohen_kappa_score
 
 from config import RANDOM_SEED, ROOT
 from tools.kappa_subsample import DATA_KAPPA
@@ -41,18 +33,17 @@ BOOTSTRAP_ITERS = 1000
 
 
 class KappaValidationError(ValueError):
-    """Raised when blind/key files are missing, malformed, or inconsistent.
-
-    Library-level exception — the CLI's `main()` catches it and re-raises
-    as SystemExit, but importable callers get a normal exception they can
-    catch without resorting to `try/except SystemExit`.
-    """
+    """Library-level exception for blind/key file problems. CLI's main()
+    catches this and exits 2; importable callers get a normal exception."""
 
 
 def _load_jsonl(path: Path) -> list[dict]:
-    """Load a JSONL file, raising KappaValidationError on malformed lines."""
     rows: list[dict] = []
-    with path.open() as f:
+    try:
+        f = path.open()
+    except FileNotFoundError as exc:
+        raise KappaValidationError(str(exc)) from exc
+    with f:
         for lineno, line in enumerate(f, start=1):
             if not line.strip():
                 continue
@@ -65,86 +56,72 @@ def _load_jsonl(path: Path) -> list[dict]:
     return rows
 
 
+def _index_unique(rows: list[dict], value_key: str | None, path: Path) -> dict:
+    """Build a row_id -> value dict; raise on duplicate row_ids.
+
+    `value_key` is None for the blind file (we want the optional
+    human_classification slot) and a string for the key file.
+    """
+    out: dict = {}
+    for row in rows:
+        rid = row["row_id"]
+        if rid in out:
+            raise KappaValidationError(f"duplicate row_id {rid!r} in {path}")
+        out[rid] = row.get("human_classification") if value_key is None else row[value_key]
+    return out
+
+
 def _load_pair(
     rubric_id: str, kappa_dir: Path | None = None
 ) -> tuple[list[tuple[str, str]], int]:
-    """Join blind + key files on row_id; return (coded_pairs, total_subsample_size).
+    """Join blind + key files on row_id; return (coded_pairs, total_size).
 
-    Skips rows where the human has not yet filled in the slot
-    (`human_classification` is null). Raises `KappaValidationError` if:
-      - either file is missing,
-      - either file has malformed JSON,
-      - a row_id appears twice in the same file,
-      - the blind and key row_id sets don't match (coder edited the wrong file).
-
-    `kappa_dir` defaults to the module-level `DATA_KAPPA` *at call time*
-    rather than at function-definition time, so tests can monkeypatch
-    `DATA_KAPPA` and have it take effect.
+    Raises KappaValidationError on missing files, malformed JSON,
+    duplicate row_ids, or row_id-set mismatch between blind and key.
     """
     if kappa_dir is None:
         kappa_dir = DATA_KAPPA
     blind_path = kappa_dir / f"{rubric_id}_subsample_blind.jsonl"
     key_path = kappa_dir / f"{rubric_id}_subsample_key.jsonl"
-    if not blind_path.exists():
-        raise KappaValidationError(
-            f"blind file missing: {blind_path} — run kappa_subsample first"
+
+    try:
+        blind = _index_unique(_load_jsonl(blind_path), value_key=None, path=blind_path)
+    except KappaValidationError as exc:
+        if isinstance(exc.__cause__, FileNotFoundError):
+            raise KappaValidationError(
+                f"blind file missing: {blind_path} — run kappa_subsample first"
+            ) from exc.__cause__
+        raise
+    try:
+        key = _index_unique(
+            _load_jsonl(key_path), value_key="judge_classification", path=key_path
         )
-    if not key_path.exists():
-        raise KappaValidationError(f"key file missing: {key_path}")
+    except KappaValidationError as exc:
+        if isinstance(exc.__cause__, FileNotFoundError):
+            raise KappaValidationError(f"key file missing: {key_path}") from exc.__cause__
+        raise
 
-    blind: dict[str, str | None] = {}
-    for row in _load_jsonl(blind_path):
-        rid = row["row_id"]
-        if rid in blind:
-            raise KappaValidationError(
-                f"duplicate row_id {rid!r} in {blind_path}"
-            )
-        blind[rid] = row.get("human_classification")
-
-    key: dict[str, str] = {}
-    for row in _load_jsonl(key_path):
-        rid = row["row_id"]
-        if rid in key:
-            raise KappaValidationError(
-                f"duplicate row_id {rid!r} in {key_path}"
-            )
-        key[rid] = row["judge_classification"]
-
-    if set(blind) != set(key):
-        only_blind = set(blind) - set(key)
-        only_key = set(key) - set(blind)
+    if blind.keys() != key.keys():
+        only_blind = blind.keys() - key.keys()
+        only_key = key.keys() - blind.keys()
         raise KappaValidationError(
             f"row_id mismatch between blind and key files: "
             f"only-in-blind={only_blind}, only-in-key={only_key}"
         )
 
-    pairs: list[tuple[str, str]] = []
-    for rid in sorted(key):
-        if blind[rid] is None:
-            continue
-        pairs.append((blind[rid], key[rid]))
+    pairs = [(blind[rid], key[rid]) for rid in sorted(key) if blind[rid] is not None]
     return pairs, len(key)
 
 
 def cohen_kappa(human: list[str], judge: list[str]) -> float:
-    """Cohen's κ for nominal categorical labels. Self-implemented (no scipy
-    dependency); validated against scikit-learn's cohen_kappa_score in
-    test_kappa_score.test_cohen_kappa_matches_sklearn."""
+    """Cohen's κ for nominal labels (sklearn delegate; NaN on empty input)."""
     if not human:
         return float("nan")
-    labels = sorted(set(human) | set(judge))
-    label_to_idx = {l: i for i, l in enumerate(labels)}
-    n = len(human)
-    confusion = np.zeros((len(labels), len(labels)), dtype=float)
-    for h, j in zip(human, judge):
-        confusion[label_to_idx[h], label_to_idx[j]] += 1
-    po = np.trace(confusion) / n
-    row_marginals = confusion.sum(axis=1) / n
-    col_marginals = confusion.sum(axis=0) / n
-    pe = float(np.sum(row_marginals * col_marginals))
-    if pe >= 1.0:
-        return float("nan")
-    return float((po - pe) / (1.0 - pe))
+    with warnings.catch_warnings():
+        # sklearn warns on single-class confusion matrices; the NaN return
+        # value is itself the signal, no console noise needed.
+        warnings.simplefilter("ignore", UserWarning)
+        return float(cohen_kappa_score(human, judge))
 
 
 def weighted_kappa(
@@ -154,11 +131,11 @@ def weighted_kappa(
     *,
     weighting: str = "quadratic",
 ) -> float:
-    """Weighted κ for ordinal labels with explicit rank mapping.
+    """Weighted κ for ordinal labels via per-label rank remap.
 
-    `weighting` is "linear" or "quadratic". Quadratic penalizes far
-    disagreements more heavily; appropriate when adjacent classes
-    represent meaningfully smaller differences than distant ones.
+    Maps string labels to integer ranks (so sklearn's natural-ordering
+    weighting matches the user-specified order), then delegates to
+    sklearn.metrics.cohen_kappa_score(weights=weighting).
     """
     if weighting not in {"linear", "quadratic"}:
         raise ValueError(f"weighting must be 'linear' or 'quadratic', got {weighting!r}")
@@ -167,35 +144,11 @@ def weighted_kappa(
         raise ValueError(f"ordinal_rank missing labels: {missing}")
     if not human:
         return float("nan")
-
-    labels = sorted(ordinal_rank, key=lambda l: ordinal_rank[l])
-    k = len(labels)
-    label_to_idx = {l: i for i, l in enumerate(labels)}
-    n = len(human)
-
-    confusion = np.zeros((k, k), dtype=float)
-    for h, j in zip(human, judge):
-        confusion[label_to_idx[h], label_to_idx[j]] += 1
-
-    weights = np.zeros((k, k), dtype=float)
-    ranks = np.array([ordinal_rank[l] for l in labels], dtype=float)
-    rank_max_diff = ranks.max() - ranks.min()
-    if rank_max_diff == 0:
-        return float("nan")
-    for i in range(k):
-        for j in range(k):
-            d = abs(ranks[i] - ranks[j]) / rank_max_diff
-            weights[i, j] = d**2 if weighting == "quadratic" else d
-
-    p_obs = confusion / n
-    row_marginals = confusion.sum(axis=1) / n
-    col_marginals = confusion.sum(axis=0) / n
-    p_exp = np.outer(row_marginals, col_marginals)
-    obs_disagreement = float(np.sum(weights * p_obs))
-    exp_disagreement = float(np.sum(weights * p_exp))
-    if exp_disagreement <= 0:
-        return float("nan")
-    return float(1.0 - obs_disagreement / exp_disagreement)
+    h_int = [ordinal_rank[l] for l in human]
+    j_int = [ordinal_rank[l] for l in judge]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)
+        return float(cohen_kappa_score(h_int, j_int, weights=weighting))
 
 
 def bootstrap_kappa_ci(
@@ -206,8 +159,7 @@ def bootstrap_kappa_ci(
     n_iter: int = BOOTSTRAP_ITERS,
     seed: int = RANDOM_SEED,
 ) -> tuple[float, float]:
-    """Paired bootstrap 95% CI for κ. Resamples (human, judge) pairs with
-    replacement, recomputes κ, returns (p2.5, p97.5)."""
+    """Paired bootstrap 95% CI for κ; returns (p2.5, p97.5)."""
     rng = np.random.default_rng(seed)
     n = len(human)
     if n == 0:
@@ -218,7 +170,7 @@ def bootstrap_kappa_ci(
     for i in range(n_iter):
         idx = rng.integers(0, n, size=n)
         try:
-            samples[i] = kappa_fn(list(h_arr[idx]), list(j_arr[idx]))
+            samples[i] = kappa_fn(h_arr[idx].tolist(), j_arr[idx].tolist())
         except (ValueError, ZeroDivisionError):
             samples[i] = float("nan")
     finite = samples[np.isfinite(samples)]
@@ -228,7 +180,6 @@ def bootstrap_kappa_ci(
 
 
 def _parse_ordinal(spec: str) -> dict[str, int]:
-    """Parse `--ordinal a=0,b=1,c=2` into a dict."""
     out: dict[str, int] = {}
     for piece in spec.split(","):
         piece = piece.strip()
@@ -265,16 +216,15 @@ def main(argv: list[str] | None = None) -> int:
         try:
             display_path = blind_path.relative_to(ROOT)
         except ValueError:
-            display_path = blind_path  # tmp_path or otherwise outside repo
+            display_path = blind_path
         print(f"(no human-coded rows yet for rubric {args.rubric!r}; "
               f"edit {display_path} first)")
         return 0
 
     human, judge = zip(*pairs)
-    human = list(human)
-    judge = list(judge)
+    human, judge = list(human), list(judge)
 
-    label_w = 22  # column width for the leftmost label, used for alignment
+    label_w = 22
     print("=" * 60)
     print(f"§5.5 κ validation — rubric: {args.rubric}")
     print("=" * 60)
@@ -288,10 +238,7 @@ def main(argv: list[str] | None = None) -> int:
     cohen_lo, cohen_hi = bootstrap_kappa_ci(
         human, judge, kappa_fn=cohen_kappa, n_iter=args.bootstrap_iters
     )
-    print(
-        f"{'Cohen κ':<{label_w}}: "
-        f"{cohen:+.3f}  [95% CI {cohen_lo:+.3f}, {cohen_hi:+.3f}]"
-    )
+    print(f"{'Cohen κ':<{label_w}}: {cohen:+.3f}  [95% CI {cohen_lo:+.3f}, {cohen_hi:+.3f}]")
 
     if args.ordinal:
         ordinal_rank = _parse_ordinal(args.ordinal)
@@ -308,7 +255,6 @@ def main(argv: list[str] | None = None) -> int:
 
     print()
     print("§6 Phase 6 threshold: κ < 0.6 -> downgrade to exploratory.")
-    print("This module reports the number; protocol decisions live in changelog C.")
     return 0
 
 
