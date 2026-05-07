@@ -173,8 +173,14 @@ def main(argv: list[str] | None = None) -> int:
     by_cls = Counter(r["scores"]["classification"] for r in sample)
     for cls, n in sorted(by_cls.items()):
         print(f"  {cls:<24} {n:>3}")
-    print(f"\nblind file (hand-code this): {blind_path.relative_to(ROOT)}")
-    print(f"answer key (don't peek!):     {key_path.relative_to(ROOT)}")
+    def _display(p: Path) -> Path | str:
+        try:
+            return p.relative_to(ROOT)
+        except ValueError:
+            return p  # path is outside the repo (e.g., tmp_path under tests)
+
+    print(f"\nblind file (hand-code this): {_display(blind_path)}")
+    print(f"answer key (don't peek!):     {_display(key_path)}")
     print(f"\nAfter coding, run: python -m tools.kappa_score --rubric {args.rubric}")
     return 0
 

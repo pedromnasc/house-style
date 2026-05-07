@@ -40,12 +40,42 @@ from tools.kappa_subsample import DATA_KAPPA
 BOOTSTRAP_ITERS = 1000
 
 
-def _load_pair(rubric_id: str, kappa_dir: Path | None = None) -> list[tuple[str, str]]:
-    """Join blind + key files on row_id; return (human, judge) label pairs.
+class KappaValidationError(ValueError):
+    """Raised when blind/key files are missing, malformed, or inconsistent.
+
+    Library-level exception — the CLI's `main()` catches it and re-raises
+    as SystemExit, but importable callers get a normal exception they can
+    catch without resorting to `try/except SystemExit`.
+    """
+
+
+def _load_jsonl(path: Path) -> list[dict]:
+    """Load a JSONL file, raising KappaValidationError on malformed lines."""
+    rows: list[dict] = []
+    with path.open() as f:
+        for lineno, line in enumerate(f, start=1):
+            if not line.strip():
+                continue
+            try:
+                rows.append(json.loads(line))
+            except json.JSONDecodeError as exc:
+                raise KappaValidationError(
+                    f"malformed JSON in {path} line {lineno}: {exc.msg}"
+                ) from exc
+    return rows
+
+
+def _load_pair(
+    rubric_id: str, kappa_dir: Path | None = None
+) -> tuple[list[tuple[str, str]], int]:
+    """Join blind + key files on row_id; return (coded_pairs, total_subsample_size).
 
     Skips rows where the human has not yet filled in the slot
-    (`human_classification` is null). Raises if the row_id sets don't
-    match — that's a "coder edited the wrong file" signal.
+    (`human_classification` is null). Raises `KappaValidationError` if:
+      - either file is missing,
+      - either file has malformed JSON,
+      - a row_id appears twice in the same file,
+      - the blind and key row_id sets don't match (coder edited the wrong file).
 
     `kappa_dir` defaults to the module-level `DATA_KAPPA` *at call time*
     rather than at function-definition time, so tests can monkeypatch
@@ -56,27 +86,34 @@ def _load_pair(rubric_id: str, kappa_dir: Path | None = None) -> list[tuple[str,
     blind_path = kappa_dir / f"{rubric_id}_subsample_blind.jsonl"
     key_path = kappa_dir / f"{rubric_id}_subsample_key.jsonl"
     if not blind_path.exists():
-        raise SystemExit(
+        raise KappaValidationError(
             f"blind file missing: {blind_path} — run kappa_subsample first"
         )
     if not key_path.exists():
-        raise SystemExit(f"key file missing: {key_path}")
+        raise KappaValidationError(f"key file missing: {key_path}")
 
     blind: dict[str, str | None] = {}
-    with blind_path.open() as f:
-        for line in f:
-            row = json.loads(line)
-            blind[row["row_id"]] = row.get("human_classification")
+    for row in _load_jsonl(blind_path):
+        rid = row["row_id"]
+        if rid in blind:
+            raise KappaValidationError(
+                f"duplicate row_id {rid!r} in {blind_path}"
+            )
+        blind[rid] = row.get("human_classification")
+
     key: dict[str, str] = {}
-    with key_path.open() as f:
-        for line in f:
-            row = json.loads(line)
-            key[row["row_id"]] = row["judge_classification"]
+    for row in _load_jsonl(key_path):
+        rid = row["row_id"]
+        if rid in key:
+            raise KappaValidationError(
+                f"duplicate row_id {rid!r} in {key_path}"
+            )
+        key[rid] = row["judge_classification"]
 
     if set(blind) != set(key):
         only_blind = set(blind) - set(key)
         only_key = set(key) - set(blind)
-        raise SystemExit(
+        raise KappaValidationError(
             f"row_id mismatch between blind and key files: "
             f"only-in-blind={only_blind}, only-in-key={only_key}"
         )
@@ -86,7 +123,7 @@ def _load_pair(rubric_id: str, kappa_dir: Path | None = None) -> list[tuple[str,
         if blind[rid] is None:
             continue
         pairs.append((blind[rid], key[rid]))
-    return pairs
+    return pairs, len(key)
 
 
 def cohen_kappa(human: list[str], judge: list[str]) -> float:
@@ -217,7 +254,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--bootstrap-iters", type=int, default=BOOTSTRAP_ITERS)
     args = parser.parse_args(argv)
 
-    pairs = _load_pair(args.rubric)
+    try:
+        pairs, total = _load_pair(args.rubric)
+    except KappaValidationError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
     if not pairs:
         blind_path = DATA_KAPPA / f"{args.rubric}_subsample_blind.jsonl"
         try:
@@ -232,20 +274,24 @@ def main(argv: list[str] | None = None) -> int:
     human = list(human)
     judge = list(judge)
 
+    label_w = 22  # column width for the leftmost label, used for alignment
     print("=" * 60)
     print(f"§5.5 κ validation — rubric: {args.rubric}")
     print("=" * 60)
-    print(f"n coded            : {len(pairs)}")
-    print(f"human label dist   : {dict(Counter(human))}")
-    print(f"judge label dist   : {dict(Counter(judge))}")
+    print(f"{'n coded':<{label_w}}: {len(pairs)} / {total}")
+    print(f"{'human label dist':<{label_w}}: {dict(Counter(human))}")
+    print(f"{'judge label dist':<{label_w}}: {dict(Counter(judge))}")
     agreements = sum(1 for h, j in pairs if h == j)
-    print(f"raw % agreement    : {agreements / len(pairs) * 100:.1f}%")
+    print(f"{'raw % agreement':<{label_w}}: {agreements / len(pairs) * 100:.1f}%")
 
     cohen = cohen_kappa(human, judge)
     cohen_lo, cohen_hi = bootstrap_kappa_ci(
         human, judge, kappa_fn=cohen_kappa, n_iter=args.bootstrap_iters
     )
-    print(f"Cohen's κ          : {cohen:+.3f}  [95% CI {cohen_lo:+.3f}, {cohen_hi:+.3f}]")
+    print(
+        f"{'Cohen κ':<{label_w}}: "
+        f"{cohen:+.3f}  [95% CI {cohen_lo:+.3f}, {cohen_hi:+.3f}]"
+    )
 
     if args.ordinal:
         ordinal_rank = _parse_ordinal(args.ordinal)
@@ -257,11 +303,8 @@ def main(argv: list[str] | None = None) -> int:
         wk_lo, wk_hi = bootstrap_kappa_ci(
             human, judge, kappa_fn=_wk, n_iter=args.bootstrap_iters
         )
-        print(
-            f"Weighted κ ({args.weighting})"
-            f"{' ' * (12 - len(args.weighting))}: "
-            f"{wk:+.3f}  [95% CI {wk_lo:+.3f}, {wk_hi:+.3f}]"
-        )
+        wk_label = f"Weighted κ ({args.weighting})"
+        print(f"{wk_label:<{label_w}}: {wk:+.3f}  [95% CI {wk_lo:+.3f}, {wk_hi:+.3f}]")
 
     print()
     print("§6 Phase 6 threshold: κ < 0.6 -> downgrade to exploratory.")

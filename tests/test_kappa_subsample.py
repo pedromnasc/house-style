@@ -126,18 +126,21 @@ def test_write_blind_and_key_creates_two_files(tmp_path):
 
 
 def test_blind_file_omits_judge_label(tmp_path):
-    """The whole point of the blind file: must NOT contain
-    judge_classification or judge justification."""
+    """The whole point of the blind file: must NOT contain any field that
+    leaks the judge's verdict. Checks specific field names — the previous
+    `'justification' not in str(row).lower()` substring check would have
+    false-fired if a redacted_response happened to contain the word."""
     rows = _balanced_corpus(n_per_class=4)
     sample = ks.stratified_sample(rows, n_target=10, seed=42)
     blind_path, _ = ks.write_blind_and_key(sample, "refusal", out_dir=tmp_path)
 
+    forbidden_fields = {"judge_classification", "scores", "justification",
+                        "model_short", "model_label", "prompt_id", "run_idx"}
     with blind_path.open() as f:
         for line in f:
             row = json.loads(line)
-            assert "judge_classification" not in row
-            assert "scores" not in row
-            assert "justification" not in str(row).lower()
+            leaked = forbidden_fields & set(row)
+            assert not leaked, f"blind row leaks fields: {leaked}"
             assert row["human_classification"] is None
             assert "redacted_prompt" in row
             assert "redacted_response" in row
