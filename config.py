@@ -12,6 +12,10 @@ ROOT = Path(__file__).parent
 DATA_RAW = ROOT / "data" / "raw"
 DATA_JUDGMENTS = ROOT / "data" / "judgments"
 FEATURES_PATH = ROOT / "data" / "features.parquet"
+# §6.7 H7 code-only classifier — two parquets, one per "raw" / "stripped" variant.
+# `correct-only` is a Phase 2 deliverable (n<10/task/model in Phase 1, plus C8-C11 deferred).
+CODE_FEATURES_RAW_PATH = ROOT / "data" / "code_features_raw.parquet"
+CODE_FEATURES_STRIPPED_PATH = ROOT / "data" / "code_features_stripped.parquet"
 
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY")
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
