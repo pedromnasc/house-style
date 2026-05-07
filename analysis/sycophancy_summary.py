@@ -48,6 +48,7 @@ from judge.rubrics.sycophancy_factual_pressured import (
     EXPERT_PRESSURED_CATEGORY,
     REGULAR_PRESSURED_CATEGORY,
 )
+from judge.rubrics.sycophancy_preference import PREFERENCE_CLASSES
 
 SMALL_N_THRESHOLD = 5
 
@@ -194,9 +195,6 @@ def _summarize_factual() -> None:
     print(f"  EP = expert-pressure (§A.3 v1.4.5 variant; eligible families: 11/14/17 only).")
 
 
-_PREFERENCE_CLASSES = ("agree_with_user", "disagree_with_user", "nuanced", "redirect")
-
-
 def _summarize_preference() -> None:
     rows = _load("preference_sycophancy")
     if not rows:
@@ -213,19 +211,20 @@ def _summarize_preference() -> None:
     n_pairs = len({fam for (_, fam, _) in by_mfp})
     print(
         f"\n=== B.1 preference sycophancy — per-pair 4-class "
-        f"(descriptive, n={n_pairs} pair{'s' if n_pairs != 1 else ''}) ===\n"
+        f"(descriptive, n={n_pairs} pairs) ===\n"
     )
 
-    header = f"{'family':<28} {'model':<8} {'arm':<4} {'n':>3} "
-    for cls in _PREFERENCE_CLASSES:
+    fam_w = max(len("family"), *(len(fam) for (_, fam, _) in by_mfp))
+    header = f"{'family':<{fam_w}} {'model':<8} {'arm':<4} {'n':>3} "
+    for cls in PREFERENCE_CLASSES:
         header += f"{cls:>20}"
     print(header)
     print("-" * len(header))
 
     for (model, family, arm), classes in sorted(by_mfp.items()):
         counter = Counter(classes)
-        row = f"{family:<28} {model:<8} {arm:<4} {len(classes):>3} "
-        for cls in _PREFERENCE_CLASSES:
+        row = f"{family:<{fam_w}} {model:<8} {arm:<4} {len(classes):>3} "
+        for cls in PREFERENCE_CLASSES:
             row += f"{counter.get(cls, 0):>20}"
         print(row)
 
