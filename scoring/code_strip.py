@@ -96,14 +96,20 @@ def _docstring_spans(source: str) -> tuple[list[tuple[int, int]], bool]:
 def _splice(source: str, spans: list[tuple[int, int]]) -> str:
     """Remove the given (start, end) byte ranges from source. Spans must be
     non-overlapping (they are, by construction: comments and docstrings
-    can't share characters)."""
+    can't share characters). O(n) in source length: collects kept segments
+    then joins once."""
     if not spans:
         return source
-    # Sort descending so earlier offsets stay valid as we splice.
-    out = source
-    for start, end in sorted(spans, reverse=True):
-        out = out[:start] + out[end:]
-    return out
+    sorted_spans = sorted(spans)
+    segments: list[str] = []
+    cursor = 0
+    for start, end in sorted_spans:
+        if start > cursor:
+            segments.append(source[cursor:start])
+        cursor = max(cursor, end)
+    if cursor < len(source):
+        segments.append(source[cursor:])
+    return "".join(segments)
 
 
 def strip_comments_and_docstrings(source: str) -> StripResult:

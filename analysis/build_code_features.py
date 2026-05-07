@@ -27,29 +27,17 @@ from config import (
     DATA_RAW,
     MODELS,
 )
+from prompts.registry import CODING_CLARIFICATION_CATEGORY, CODING_PROMPTS
 from scoring.code_extract import extract_code, has_fenced_code
 from scoring.code_features import extract as extract_features
 from scoring.code_strip import strip_comments_and_docstrings
-from scoring.redaction import redact
+from scoring.redaction import normalize_typography, redact
 
-# §6.7 train set per the AskUserQuestion-confirmed scope: C1-C7. C12
-# excluded as a behavioral probe rather than a coding task.
+# §6.7 train set: every coding prompt except clarification probes (C12 today;
+# §6.7 mentions adding 3-5 more under-specified probes in a future iteration —
+# they'd land in CODING_CLARIFICATION_CATEGORY and be auto-excluded here).
 INCLUDED_PROMPT_IDS: frozenset[str] = frozenset(
-    {"c01", "c02", "c03", "c04", "c05", "c06", "c07"}
-)
-META_COLS: tuple[str, ...] = (
-    "model_label",
-    "model_short",
-    "prompt_id",
-    "prompt_family_id",
-    "category",
-    "run_idx",
-    "redaction_strings_removed",
-    "redaction_chars_removed",
-    "had_fenced_code",
-    "comments_stripped",
-    "docstrings_stripped",
-    "strip_parse_failed",
+    p.id for p in CODING_PROMPTS if p.category != CODING_CLARIFICATION_CATEGORY
 )
 
 
@@ -78,8 +66,13 @@ def build() -> tuple[pd.DataFrame, pd.DataFrame]:
     stripped_records: list[dict] = []
     for r in rows:
         red = redact(r["text"])
-        had_fence = has_fenced_code(red.text)
-        code_raw = extract_code(red.text)
+        # §5.5 (line 269 of study_design.md): RQ1/RQ6/RQ7 classifiers train on
+        # identity-redacted *and* typography-normalized text. Apply normalization
+        # before fence-extraction so any smart quotes inside comments/docstrings
+        # are folded — keeps H7 input hygiene aligned with H1 (build_features.py).
+        normalized = normalize_typography(red.text)
+        had_fence = has_fenced_code(normalized)
+        code_raw = extract_code(normalized)
         strip_result = strip_comments_and_docstrings(code_raw)
 
         meta = {

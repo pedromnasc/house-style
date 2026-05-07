@@ -15,12 +15,13 @@ from __future__ import annotations
 
 import re
 
-# Matches ```python ... ``` (case-insensitive lang tag), ```py ... ```, or
-# bare ``` ... ```. Non-greedy body so multiple blocks in one response are
-# captured separately.
+# Matches any lang-tagged or bare fenced block. Lang tag is restricted to
+# alphanumerics so bullet lists / triple-tick literals in prose don't get
+# mistaken for code blocks. Non-greedy body so multiple blocks in one
+# response are captured separately.
 _FENCED_BLOCK = re.compile(
-    r"```(?:python|py|py3)?\s*\n(.*?)```",
-    re.IGNORECASE | re.DOTALL,
+    r"```[a-zA-Z0-9]*\s*\n(.*?)```",
+    re.DOTALL,
 )
 
 

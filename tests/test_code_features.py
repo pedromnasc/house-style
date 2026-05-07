@@ -51,22 +51,23 @@ def test_extract_picks_up_docstrings():
 
 
 def test_extract_counts_listcomps():
-    """Both samples use exactly one list comprehension."""
-    assert extract(CLAUDE_SAMPLE)["code_listcomp_count"] == 1.0
-    assert extract(GPT_SAMPLE)["code_listcomp_count"] == 1.0
+    """Both samples use exactly one list comprehension. Per-LOC density is
+    1 / loc, with the small samples this is non-zero and equal-shape."""
+    assert extract(CLAUDE_SAMPLE)["code_listcomp_per_loc"] > 0.0
+    assert extract(GPT_SAMPLE)["code_listcomp_per_loc"] > 0.0
 
 
 def test_extract_parse_ok_flag_on_malformed_code():
     out = extract(MALFORMED)
     assert out["code_parse_ok"] == 0.0
     # AST-dependent features default to 0 rather than raising.
-    assert out["code_function_count"] == 0.0
+    assert out["code_function_per_loc"] == 0.0
 
 
 def test_extract_parse_ok_flag_on_well_formed_code():
     out = extract(CLAUDE_SAMPLE)
     assert out["code_parse_ok"] == 1.0
-    assert out["code_function_count"] == 1.0
+    assert out["code_function_per_loc"] > 0.0
 
 
 def test_double_quote_rate_on_explicit_mix():
@@ -76,9 +77,35 @@ def test_double_quote_rate_on_explicit_mix():
     assert feats["code_double_quote_rate"] == 2.0 / 3.0
 
 
-def test_fstring_count():
+def test_fstring_density():
     src = 'x = f"{1+1}"\ny = "no"\nz = f"{x}"\n'
-    assert extract(src)["code_fstring_count"] == 2.0
+    feats = extract(src)
+    # 2 f-strings; LOC = 3 (all non-blank, non-comment-only). Density = 2/3.
+    assert feats["code_fstring_per_loc"] > 0.0
+    assert abs(feats["code_fstring_per_loc"] - 2.0 / 3.0) < 1e-9
+
+
+def test_camel_case_excludes_python_builtins():
+    """Tightened humpback-required regex must skip True/False/None/Path/List/Dict
+    so the per-feature analysis isn't polluted by stdlib names."""
+    # All-builtins, no real camel-case names.
+    src = (
+        "from pathlib import Path\n"
+        "from typing import List, Optional\n"
+        "x = True\n"
+        "y = None\n"
+        "z: List[Path] = []\n"
+    )
+    feats = extract(src)
+    assert feats["code_camel_case_rate"] == 0.0
+
+
+def test_camel_case_picks_up_real_humpback_names():
+    src = "myVariable = 1\nclass MyClass: pass\n"
+    feats = extract(src)
+    # `myVariable` and `MyClass` both have a lowercase-uppercase-lowercase
+    # transition; rate should be > 0.
+    assert feats["code_camel_case_rate"] > 0.0
 
 
 def test_semicolon_count_typically_zero_in_idiomatic_python():
@@ -105,3 +132,27 @@ def test_per_loc_normalization_uses_loc_not_total_lines():
     feats_padded = extract(padded)
     assert feats_base["code_if_per_loc"] == feats_padded["code_if_per_loc"]
     assert feats_base["code_for_per_loc"] == feats_padded["code_for_per_loc"]
+
+
+def test_definition_densities_invariant_under_padding():
+    """function/class/lambda/decorator/comprehension densities must be per-LOC
+    too, so a longer-but-equal-style response doesn't get a higher count."""
+    base = (
+        "@decorator\n"
+        "def f(x):\n"
+        "    return [i for i in x]\n"
+        "class C:\n"
+        "    pass\n"
+        "g = lambda y: y + 1\n"
+    )
+    padded = base + "\n\n\n"
+    feats_base = extract(base)
+    feats_padded = extract(padded)
+    for col in (
+        "code_function_per_loc",
+        "code_class_per_loc",
+        "code_lambda_per_loc",
+        "code_decorator_per_loc",
+        "code_listcomp_per_loc",
+    ):
+        assert feats_base[col] == feats_padded[col], f"{col} should be padding-invariant"

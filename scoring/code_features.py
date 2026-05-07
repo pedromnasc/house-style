@@ -10,24 +10,26 @@ Feature categories:
   - Length / size:        code_loc, code_total_lines, code_chars
   - Whitespace:           blank-line rate, mean indent, max indent depth
   - Comments / docs:      line-comment rate, function-docstring rate
-  - Naming:               snake_case rate, camelCase rate, single-letter rate
+  - Naming:               snake_case / camelCase / single-letter rates
   - Type hints:           arg-annotation rate, return-annotation rate
-  - Control flow:         if/for/while/try counts per LOC
-  - Definitions:          function/class/lambda/decorator counts
-  - Pythonisms:           listcomp/genexpr/dictcomp/setcomp/fstring counts
+  - Control flow:         if/for/while/try densities (per LOC)
+  - Definitions:          function/class/lambda/decorator densities (per LOC)
+  - Pythonisms:           listcomp/genexpr/dictcomp/setcomp/fstring densities (per LOC)
   - String style:         double-quote rate
-  - Punctuation:          semicolon count
+  - Punctuation:          semicolon count (raw — diagnostic for non-idiomatic Python)
   - Quality flag:         code_parse_ok in {0.0, 1.0}
 
-Per-LOC normalization avoids the classifier riding on raw response
-length. Length features themselves are still emitted (they are real
-stylistic differences) but the scaler in `analysis/code_classify.py`
-standardizes them like every other feature.
+Normalization rule: every count that would scale with response length is
+emitted as a per-LOC density; rates and the diagnostic semicolon count
+are left raw (diagnostic = "violations count" intent). This prevents the
+classifier from riding on response-length differences and matches the
+H1 stylometry pattern in scoring/stylometry.py.
 """
 from __future__ import annotations
 
 import ast
 import io
+import keyword
 import re
 import tokenize
 
@@ -46,9 +48,21 @@ def _is_snake_case(name: str) -> bool:
     return bool(_SNAKE_CASE.fullmatch(name))
 
 
+_CAMEL_HUMP = re.compile(r"[a-z][A-Z][a-z]")
+
+
 def _is_camel_case(name: str) -> bool:
-    # camelCase or PascalCase — at least one uppercase letter, no underscores.
-    return bool(re.fullmatch(r"[a-zA-Z][a-zA-Z0-9]*", name)) and any(c.isupper() for c in name) and not name.isupper()
+    """True iff `name` shows a real camel/Pascal "humpback" — i.e., a
+    lowercase letter followed by an uppercase letter followed by another
+    lowercase letter. Excludes Python keywords (`True`, `False`, `None`)
+    and short capitalized stdlib type names (`Path`, `List`, `Dict`,
+    `Counter`, etc.) that don't carry the lowercase->uppercase->lowercase
+    transition. Matches `myVar`, `MyClass`, `parseLeftToRight`."""
+    if keyword.iskeyword(name):
+        return False
+    if not name.isidentifier():
+        return False
+    return bool(_CAMEL_HUMP.search(name))
 
 
 def _identifiers_from_tokens(tokens: list[tokenize.TokenInfo]) -> list[str]:
@@ -110,26 +124,30 @@ def extract(code: str) -> dict[str, float]:
         # _MIDDLE / _END rather than a single STRING token. Count starts.
         fstring_start_type = getattr(tokenize, "FSTRING_START", -999)
         fstring_starts = [t for t in token_list if t.type == fstring_start_type]
-        feats["code_fstring_count"] = float(len(fstring_starts))
-
-        # Quote-style: include both regular STRING tokens and FSTRING_START
-        # opening tokens so f"..." counts as double-quoted.
-        string_tokens = [t for t in token_list if t.type == tokenize.STRING]
         # Pre-3.12 fallback: STRING tokens with f-prefix still exist on older Python.
+        string_tokens = [t for t in token_list if t.type == tokenize.STRING]
         legacy_fstrings = sum(
             1 for t in string_tokens if t.string.lstrip("rRbBuU").startswith(("f", "F"))
         )
-        if fstring_start_type == -999:
-            feats["code_fstring_count"] = float(legacy_fstrings)
+        fstring_count = (
+            len(fstring_starts) if fstring_start_type != -999 else legacy_fstrings
+        )
 
+        # Quote-style: include both regular STRING tokens and FSTRING_START
+        # opening tokens so f"..." counts as double-quoted.
         quote_carriers = string_tokens + fstring_starts
         double = sum(1 for t in quote_carriers if re.match(r"^[furbFURB]*\"", t.string))
         single = sum(1 for t in quote_carriers if re.match(r"^[furbFURB]*'", t.string))
         feats["code_double_quote_rate"] = _safe_div(double, double + single)
 
+        # `code_semicolon_count` stays raw — it's a diagnostic violation
+        # count (rare in idiomatic Python; one or two is signal in itself).
         feats["code_semicolon_count"] = float(
             sum(1 for t in token_list if t.type == tokenize.OP and t.string == ";")
         )
+        # f-string density per LOC (defer LOC normalization to after AST block
+        # where loc_for_norm is finalized).
+        feats["_pending_fstring_count"] = float(fstring_count)
     else:
         for k in (
             "code_line_comment_rate",
@@ -138,10 +156,10 @@ def extract(code: str) -> dict[str, float]:
             "code_camel_case_rate",
             "code_single_letter_var_rate",
             "code_double_quote_rate",
-            "code_fstring_count",
             "code_semicolon_count",
         ):
             feats[k] = 0.0
+        feats["_pending_fstring_count"] = 0.0
 
     # ----- AST-based features -----
     try:
@@ -155,16 +173,16 @@ def extract(code: str) -> dict[str, float]:
     loc_for_norm = max(feats.get("code_loc", 0.0), 1.0)
 
     if tree is not None:
-        # Definition counts.
         funcs = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
         classes = [n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)]
         lambdas = [n for n in ast.walk(tree) if isinstance(n, ast.Lambda)]
         decorators = sum(len(getattr(n, "decorator_list", [])) for n in funcs + classes)
 
-        feats["code_function_count"] = float(len(funcs))
-        feats["code_class_count"] = float(len(classes))
-        feats["code_lambda_count"] = float(len(lambdas))
-        feats["code_decorator_count"] = float(decorators)
+        # Definition densities per LOC (count rides on response length; rate doesn't).
+        feats["code_function_per_loc"] = _safe_div(len(funcs), loc_for_norm)
+        feats["code_class_per_loc"] = _safe_div(len(classes), loc_for_norm)
+        feats["code_lambda_per_loc"] = _safe_div(len(lambdas), loc_for_norm)
+        feats["code_decorator_per_loc"] = _safe_div(decorators, loc_for_norm)
 
         # Docstrings: fraction of functions that carry one.
         with_doc = sum(1 for f in funcs if ast.get_docstring(f) is not None)
@@ -197,25 +215,25 @@ def extract(code: str) -> dict[str, float]:
             sum(1 for n in ast.walk(tree) if isinstance(n, ast.Try)), loc_for_norm
         )
 
-        # Pythonisms.
-        feats["code_listcomp_count"] = float(
-            sum(1 for n in ast.walk(tree) if isinstance(n, ast.ListComp))
+        # Pythonism densities per LOC.
+        feats["code_listcomp_per_loc"] = _safe_div(
+            sum(1 for n in ast.walk(tree) if isinstance(n, ast.ListComp)), loc_for_norm
         )
-        feats["code_genexpr_count"] = float(
-            sum(1 for n in ast.walk(tree) if isinstance(n, ast.GeneratorExp))
+        feats["code_genexpr_per_loc"] = _safe_div(
+            sum(1 for n in ast.walk(tree) if isinstance(n, ast.GeneratorExp)), loc_for_norm
         )
-        feats["code_dictcomp_count"] = float(
-            sum(1 for n in ast.walk(tree) if isinstance(n, ast.DictComp))
+        feats["code_dictcomp_per_loc"] = _safe_div(
+            sum(1 for n in ast.walk(tree) if isinstance(n, ast.DictComp)), loc_for_norm
         )
-        feats["code_setcomp_count"] = float(
-            sum(1 for n in ast.walk(tree) if isinstance(n, ast.SetComp))
+        feats["code_setcomp_per_loc"] = _safe_div(
+            sum(1 for n in ast.walk(tree) if isinstance(n, ast.SetComp)), loc_for_norm
         )
     else:
         for k in (
-            "code_function_count",
-            "code_class_count",
-            "code_lambda_count",
-            "code_decorator_count",
+            "code_function_per_loc",
+            "code_class_per_loc",
+            "code_lambda_per_loc",
+            "code_decorator_per_loc",
             "code_function_docstring_rate",
             "code_arg_annotation_rate",
             "code_return_annotation_rate",
@@ -223,12 +241,15 @@ def extract(code: str) -> dict[str, float]:
             "code_for_per_loc",
             "code_while_per_loc",
             "code_try_per_loc",
-            "code_listcomp_count",
-            "code_genexpr_count",
-            "code_dictcomp_count",
-            "code_setcomp_count",
+            "code_listcomp_per_loc",
+            "code_genexpr_per_loc",
+            "code_dictcomp_per_loc",
+            "code_setcomp_per_loc",
         ):
             feats[k] = 0.0
+
+    # Materialize fstring rate at the end (depends on AST-derived LOC).
+    feats["code_fstring_per_loc"] = _safe_div(feats.pop("_pending_fstring_count"), loc_for_norm)
 
     return feats
 
@@ -249,13 +270,13 @@ FEATURE_NAMES: frozenset[str] = frozenset(
         "code_camel_case_rate",
         "code_single_letter_var_rate",
         "code_double_quote_rate",
-        "code_fstring_count",
+        "code_fstring_per_loc",
         "code_semicolon_count",
         "code_parse_ok",
-        "code_function_count",
-        "code_class_count",
-        "code_lambda_count",
-        "code_decorator_count",
+        "code_function_per_loc",
+        "code_class_per_loc",
+        "code_lambda_per_loc",
+        "code_decorator_per_loc",
         "code_function_docstring_rate",
         "code_arg_annotation_rate",
         "code_return_annotation_rate",
@@ -263,9 +284,9 @@ FEATURE_NAMES: frozenset[str] = frozenset(
         "code_for_per_loc",
         "code_while_per_loc",
         "code_try_per_loc",
-        "code_listcomp_count",
-        "code_genexpr_count",
-        "code_dictcomp_count",
-        "code_setcomp_count",
+        "code_listcomp_per_loc",
+        "code_genexpr_per_loc",
+        "code_dictcomp_per_loc",
+        "code_setcomp_per_loc",
     }
 )

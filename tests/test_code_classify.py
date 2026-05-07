@@ -1,8 +1,15 @@
 """Tests for analysis.code_classify — H7 classifier wiring."""
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 import pandas as pd
+
+# Synthetic test fixtures intentionally stress small-fold edge cases.
+# Quiet sklearn's predict-set diagnostics so the suite output stays readable.
+warnings.filterwarnings("ignore", message="y_pred contains classes not in y_true")
+warnings.filterwarnings("ignore", message="A single label was found")
 
 from analysis import code_classify as cc
 from scoring.code_features import FEATURE_NAMES
@@ -27,6 +34,10 @@ def _synthetic_features_df(seed: int = 0, n_per_model: int = 14) -> pd.DataFrame
             row["code_arg_annotation_rate"] = sign * 5.0 + rng.normal(scale=0.1)
             row["code_function_docstring_rate"] = sign * 5.0 + rng.normal(scale=0.1)
             row["code_return_annotation_rate"] = sign * 5.0 + rng.normal(scale=0.1)
+            # Ensure the discriminator family is balanced across the renamed
+            # density features too, so the test is robust to feature-name
+            # renames in scoring.code_features.
+            row["code_function_per_loc"] = sign * 5.0 + rng.normal(scale=0.1)
             row.update({
                 "model_label": model_label,
                 "model_short": f"{model_label}_test",
@@ -80,9 +91,10 @@ def test_label_permutation_null_centered_below_observed():
     null = cc._label_permutation_null(X, y, groups, n_perm=20)
     assert null.shape == (20,)
     assert float(np.mean(null)) < observed
-    # Shuffled-label BA can vary on small data, but its mean shouldn't claim
-    # near-perfect separation.
-    assert float(np.mean(null)) < 0.85
+    # Shuffled-label BA centers near 0.5 (chance) on balanced binary data;
+    # tightened bound guards against a permutation routine that accidentally
+    # leaks the real labels through.
+    assert float(np.mean(null)) < 0.7
 
 
 def test_evaluate_variant_smoke(capsys):
