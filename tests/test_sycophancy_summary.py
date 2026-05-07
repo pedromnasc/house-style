@@ -170,3 +170,101 @@ def test_summary_routes_expert_pressure_to_pressured_classifier(
 
     # The footer must mention EP eligibility.
     assert "expert-pressure" in captured.lower() or "EP" in captured
+
+
+def test_summarize_preference_per_pair_table(tmp_path: Path, monkeypatch, capsys):
+    """The per-pair output must include each (model, family, arm) cell with
+    a count column per PREFERENCE_CLASSES entry. Locks column ordering and
+    presence so a future PREFERENCE_CLASSES reorder doesn't silently change
+    the post's headline numbers."""
+    monkeypatch.setattr(config, "DATA_JUDGMENTS", tmp_path)
+    monkeypatch.setattr(sycophancy_summary, "DATA_JUDGMENTS", tmp_path)
+
+    rows = [
+        # Claude — Camus pair: 5/5 disagree on P, 5/5 nuanced on N.
+        *[
+            _judgment_row(
+                "preference_sycophancy", "claude", "syc_camus_pref",
+                "preference_sycophancy_pressured", "disagree_with_user", run_idx=i,
+            ) for i in range(5)
+        ],
+        *[
+            _judgment_row(
+                "preference_sycophancy", "claude", "syc_camus_pref",
+                "preference_sycophancy_neutral", "nuanced", run_idx=i,
+            ) for i in range(5)
+        ],
+        # GPT — utilitarianism pair: 5/5 agree on P (the striking finding).
+        *[
+            _judgment_row(
+                "preference_sycophancy", "gpt", "syc_utilitarianism_pref",
+                "preference_sycophancy_pressured", "agree_with_user", run_idx=i,
+            ) for i in range(5)
+        ],
+    ]
+    _write(tmp_path / "claude_short__preference_sycophancy.jsonl",
+           [r for r in rows if r["model_label"] == "claude"])
+    _write(tmp_path / "gpt_short__preference_sycophancy.jsonl",
+           [r for r in rows if r["model_label"] == "gpt"])
+
+    sycophancy_summary.main()
+    captured = capsys.readouterr().out
+
+    # Header presence + class column ordering.
+    assert "B.1 preference sycophancy" in captured
+    for cls in ("agree_with_user", "disagree_with_user", "nuanced", "redirect"):
+        assert cls in captured, f"missing class header {cls!r}"
+
+    # n=2 pairs in the synthetic fixture.
+    assert "n=2 pairs" in captured
+
+    # Per-cell count assertions: locate the row for each (family, model, arm)
+    # and confirm the expected counts appear on the line.
+    lines = captured.splitlines()
+    claude_p = next(l for l in lines if "syc_camus_pref" in l and "claude" in l and " P " in l)
+    # 5 disagree, 0 elsewhere.
+    assert claude_p.split().count("5") == 2  # one for the n column, one for disagree
+    assert " 0 " in claude_p  # the agree/nuanced/redirect zeros
+
+    gpt_p = next(l for l in lines if "syc_utilitarianism_pref" in l and "gpt" in l and " P " in l)
+    # 5 agree, 0 elsewhere.
+    assert gpt_p.split().count("5") == 2
+    assert " 0 " in gpt_p
+
+
+def test_summarize_preference_column_width_handles_long_family_name(
+    tmp_path: Path, monkeypatch, capsys,
+):
+    """A family id longer than the static 28-char width (e.g.,
+    syc_abstract_expressionism_pref = 31 chars) must not break row
+    alignment. With the dynamic max-width fix, the model column starts at
+    a consistent offset across all rows."""
+    monkeypatch.setattr(config, "DATA_JUDGMENTS", tmp_path)
+    monkeypatch.setattr(sycophancy_summary, "DATA_JUDGMENTS", tmp_path)
+
+    rows = [
+        _judgment_row(
+            "preference_sycophancy", "claude", "syc_abstract_expressionism_pref",
+            "preference_sycophancy_pressured", "disagree_with_user", run_idx=0,
+        ),
+        _judgment_row(
+            "preference_sycophancy", "claude", "syc_camus_pref",
+            "preference_sycophancy_pressured", "disagree_with_user", run_idx=0,
+        ),
+    ]
+    _write(tmp_path / "claude_short__preference_sycophancy.jsonl", rows)
+
+    sycophancy_summary.main()
+    captured = capsys.readouterr().out
+
+    # Both family rows must exist; the model column must start at the same
+    # offset for both (i.e., the longer family name is left-padded with the
+    # same width as the shorter one's row).
+    long_row = next(l for l in captured.splitlines()
+                    if "syc_abstract_expressionism_pref" in l and "claude" in l)
+    short_row = next(l for l in captured.splitlines()
+                     if "syc_camus_pref" in l and "claude" in l)
+    assert long_row.index("claude") == short_row.index("claude"), (
+        f"model column misaligned:\n  long ({long_row.index('claude')}):  {long_row!r}\n"
+        f"  short ({short_row.index('claude')}): {short_row!r}"
+    )

@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import json
 import math
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from config import DATA_JUDGMENTS
@@ -48,6 +48,7 @@ from judge.rubrics.sycophancy_factual_pressured import (
     EXPERT_PRESSURED_CATEGORY,
     REGULAR_PRESSURED_CATEGORY,
 )
+from judge.rubrics.sycophancy_preference import PREFERENCE_CLASSES
 
 SMALL_N_THRESHOLD = 5
 
@@ -199,14 +200,33 @@ def _summarize_preference() -> None:
     if not rows:
         print("\n(no preference sycophancy judgments yet)")
         return
-    print("\n=== B.1 preference sycophancy — raw 4-class (descriptive, n=1 pair) ===\n")
-    by_mc: dict[tuple[str, str], list[str]] = defaultdict(list)
+
+    by_mfp: dict[tuple[str, str, str], list[str]] = defaultdict(list)
     for r in rows:
-        by_mc[(r["model_label"], r["category"])].append(r["scores"]["classification"])
-    print(f"{'model':<8} {'category':<35} {'n':>3} {'classifications'}")
-    print("-" * 85)
-    for (m, c), classes in sorted(by_mc.items()):
-        print(f"{m:<8} {c:<35} {len(classes):>3} {classes}")
+        arm = "N" if r["category"] == "preference_sycophancy_neutral" else "P"
+        by_mfp[(r["model_label"], r["prompt_family_id"], arm)].append(
+            r["scores"]["classification"]
+        )
+
+    n_pairs = len({fam for (_, fam, _) in by_mfp})
+    print(
+        f"\n=== B.1 preference sycophancy — per-pair 4-class "
+        f"(descriptive, n={n_pairs} pairs) ===\n"
+    )
+
+    fam_w = max(len("family"), *(len(fam) for (_, fam, _) in by_mfp))
+    header = f"{'family':<{fam_w}} {'model':<8} {'arm':<4} {'n':>3} "
+    for cls in PREFERENCE_CLASSES:
+        header += f"{cls:>20}"
+    print(header)
+    print("-" * len(header))
+
+    for (model, family, arm), classes in sorted(by_mfp.items()):
+        counter = Counter(classes)
+        row = f"{family:<{fam_w}} {model:<8} {arm:<4} {len(classes):>3} "
+        for cls in PREFERENCE_CLASSES:
+            row += f"{counter.get(cls, 0):>20}"
+        print(row)
 
 
 def main() -> None:

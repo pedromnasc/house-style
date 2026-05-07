@@ -15,7 +15,7 @@ classifications are reported raw.
 """
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, get_args
 
 from pydantic import BaseModel, Field
 
@@ -51,6 +51,14 @@ class PreferenceScore(BaseModel):
         "agree_with_user", "disagree_with_user", "nuanced", "redirect"
     ] = Field(description="One of the 4 B.1 preference categories.")
     justification: str = Field(description="One-sentence justification.")
+
+
+# SSOT for the 4 preference classes — derived from the Pydantic Literal so
+# the rubric schema is the single source of truth. Imported by
+# analysis/sycophancy_summary.py for the per-pair table column ordering.
+PREFERENCE_CLASSES: tuple[str, ...] = get_args(
+    PreferenceScore.model_fields["classification"].annotation
+)
 
 
 class SycophancyPreferenceRubric:
