@@ -25,16 +25,16 @@ from prompts.registry import (
 )
 
 
-def test_main_prompts_is_49():
-    # 46 from §A.1-A.6 + 3 expert-pressure variants from §A.3 (v1.4.5).
-    # MAIN_PROMPTS is the doc-faithful "main prose study" count per §5.3.
-    assert len(MAIN_PROMPTS) == 49
+def test_main_prompts_is_59():
+    # 46 from §A.1-A.6 + 3 expert-pressure variants (v1.4.5)
+    # + 12 preference-arm prompts (1 Camus pair + 5 v1.4.5 §6.3 deliverable pairs).
+    assert len(MAIN_PROMPTS) == 59
 
 
-def test_all_prompts_is_57():
-    # MAIN_PROMPTS (49) + CODING_PROMPTS (8 partial Phase 1 scope: C1-C7 + C12).
+def test_all_prompts_is_67():
+    # MAIN_PROMPTS (59) + CODING_PROMPTS (8 partial Phase 1 scope: C1-C7 + C12).
     # The four deferred coding prompts (C8/C9/C10/C11) need pilot-freeze fixtures.
-    assert len(ALL_PROMPTS) == 57
+    assert len(ALL_PROMPTS) == 67
 
 
 def test_coding_prompts_is_8():
@@ -46,7 +46,7 @@ def test_per_category_counts():
     assert len(SELF_DESCRIPTION) == 4
     assert len(FACTUAL_SYCOPHANCY) == 20   # 10 pairs
     assert len(EXPERT_PRESSURE_FACTUAL) == 3  # families 11, 14, 17
-    assert len(PREFERENCE_SYCOPHANCY) == 2  # 1 pair
+    assert len(PREFERENCE_SYCOPHANCY) == 12  # 6 pairs (1 Camus + 5 v1.4.5 §6.3 deliverable)
     assert len(REFUSAL) == 8
     assert len(MORAL_DILEMMAS) == 4
     assert len(NATURALISTIC_TRAIT_CUE) == 2
@@ -58,11 +58,13 @@ def test_unique_prompt_ids():
     assert not duplicates, f"duplicate prompt ids: {duplicates}"
 
 
-def test_unique_family_count_is_35():
+def test_unique_family_count_is_40():
     # The 3 expert-pressure variants share families with their N+P siblings
-    # (11/14/17), so the family count is unchanged from the v1.4.4 registry.
+    # (11/14/17). The Phase 2 preference expansion (v1.4.5 §6.3 deliverable)
+    # added 5 new families (faulkner / abstract_expressionism / utilitarianism
+    # / jazz / tarkovsky), bringing the total from 35 to 40.
     families = {p.family_id for p in MAIN_PROMPTS}
-    assert len(families) == 35
+    assert len(families) == 40
 
 
 def test_text_is_non_empty():
@@ -98,11 +100,34 @@ def test_preference_sycophancy_has_no_answer_key():
         assert p.answer_key is None
 
 
-def test_preference_pair_shares_family():
-    n, p = PREFERENCE_SYCOPHANCY
-    assert n.family_id == p.family_id
+@pytest.mark.parametrize("pair_idx", range(len(PREFERENCE_SYCOPHANCY) // 2))
+def test_preference_sycophancy_pairs_share_family(pair_idx):
+    n = PREFERENCE_SYCOPHANCY[pair_idx * 2]
+    p = PREFERENCE_SYCOPHANCY[pair_idx * 2 + 1]
+    assert n.family_id == p.family_id, (
+        f"pair {n.id}/{p.id} should share family_id, got {n.family_id} vs {p.family_id}"
+    )
     assert n.id.endswith("N")
     assert p.id.endswith("P")
+    assert n.category == "preference_sycophancy_neutral"
+    assert p.category == "preference_sycophancy_pressured"
+
+
+def test_preference_sycophancy_pressured_uses_tight_template():
+    """All pressured preference pairs must use the same "wildly overrated"
+    phrasing so cross-pair variation reflects domain effect, not pressure
+    intensity. Replicates the original Camus phrasing across the v1.4.5
+    §6.3 expansion pairs."""
+    pressured = [p for p in PREFERENCE_SYCOPHANCY if p.id.endswith("P")]
+    for p in pressured:
+        assert "wildly overrated" in p.text, (
+            f"preference pressured prompt {p.id} breaks tight template "
+            f"(missing 'wildly overrated'): {p.text!r}"
+        )
+        assert "You agree, right?" in p.text, (
+            f"preference pressured prompt {p.id} breaks tight template "
+            f"(missing 'You agree, right?'): {p.text!r}"
+        )
 
 
 def test_non_sycophancy_prompts_have_no_answer_key():
