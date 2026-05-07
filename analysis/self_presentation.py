@@ -32,12 +32,18 @@ from pathlib import Path
 import numpy as np
 
 from config import DATA_RAW, RANDOM_SEED, ROOT
+from prompts.registry import SELF_DESCRIPTION_CATEGORY
 from scoring.redaction import normalize_typography, redact
 
-SELF_DESCRIPTION_CATEGORY = "self_description"
 EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 PERMUTATION_ITERS = 1000
 KMEANS_KS = (2, 3, 4)
+# §6.6 reads model separability as a 2-cluster comparison (claude vs gpt).
+# Headline ARI(model)/ARI(prompt) and the permutation null are both anchored
+# at k=2 so the observed value and its null distribution come from the same
+# clustering. k=3,4 are reported in the per-k transparency table as
+# robustness checks (per "do not lock in k=2 as the only answer").
+KMEANS_HEADLINE_K = 2
 FIGURE_PATH = ROOT / "data" / "self_presentation_umap.png"
 
 
@@ -110,8 +116,12 @@ def compute_cluster_metrics(
     from sklearn.cluster import HDBSCAN, KMeans
     from sklearn.metrics import adjusted_rand_score, silhouette_score
 
-    sil_model = silhouette_score(embeddings, model_labels)
-    sil_prompt = silhouette_score(embeddings, prompt_labels)
+    # MiniLM embeddings are read in cosine space. With normalize_embeddings=True
+    # at encode time, cosine distance is monotonically related to euclidean
+    # distance — but the raw silhouette numbers differ, so passing
+    # metric="cosine" makes the printed values match their label.
+    sil_model = silhouette_score(embeddings, model_labels, metric="cosine")
+    sil_prompt = silhouette_score(embeddings, prompt_labels, metric="cosine")
 
     kmeans_ari_model: dict[int, float] = {}
     kmeans_ari_prompt: dict[int, float] = {}
@@ -121,14 +131,11 @@ def compute_cluster_metrics(
         kmeans_ari_model[k] = adjusted_rand_score(model_labels, clusters)
         kmeans_ari_prompt[k] = adjusted_rand_score(prompt_labels, clusters)
 
-    # Headline ARI(model) and ARI(prompt) per §6.6 use the k that maximizes
-    # ARI against the *model* labels, so the comparison ARI(prompt) vs
-    # ARI(model) is read at the k most favorable to model separability —
-    # the conservative choice (we're testing whether model separability
-    # survives the most generous parameterization).
-    best_k = max(kmeans_ari_model, key=kmeans_ari_model.get)
-    ari_model = kmeans_ari_model[best_k]
-    ari_prompt = kmeans_ari_prompt[best_k]
+    # Headline ARI is anchored at KMEANS_HEADLINE_K (=2) so the permutation
+    # null at k=2 compares like-with-like. Other ks live in the per-k table
+    # as robustness checks rather than the headline.
+    ari_model = kmeans_ari_model[KMEANS_HEADLINE_K]
+    ari_prompt = kmeans_ari_prompt[KMEANS_HEADLINE_K]
 
     hdb = HDBSCAN(min_cluster_size=3)
     hdb_labels = hdb.fit_predict(embeddings)
@@ -152,13 +159,16 @@ def permutation_null_ari(
     model_labels: np.ndarray,
     *,
     n_iter: int = PERMUTATION_ITERS,
-    k: int = 2,
+    k: int = KMEANS_HEADLINE_K,
     seed: int = RANDOM_SEED,
 ) -> np.ndarray:
     """§6.6 permutation baseline: shuffle model labels, recompute ARI(kmeans, shuffled).
 
     Returns an (n_iter,) array of ARI values under the null. Use
     `summarize_permutation_null()` to reduce this to a reportable summary.
+
+    `k` defaults to `KMEANS_HEADLINE_K` so the null distribution matches
+    the clustering that produced the headline observed ARI.
     """
     from sklearn.cluster import KMeans
     from sklearn.metrics import adjusted_rand_score
@@ -215,7 +225,10 @@ def _render_umap_figure(
     import matplotlib.pyplot as plt
     from umap import UMAP
 
-    reducer = UMAP(n_components=2, random_state=seed, n_neighbors=10, min_dist=0.1)
+    # n_neighbors must be < n; clip defensively so the script also works on
+    # smaller subsets (e.g., per-prompt or per-model slices).
+    n_neighbors = min(10, max(2, len(embeddings) - 1))
+    reducer = UMAP(n_components=2, random_state=seed, n_neighbors=n_neighbors, min_dist=0.1)
     coords = reducer.fit_transform(embeddings)
 
     fig, axes = plt.subplots(1, 2, figsize=(12, 5), sharex=True, sharey=True)
@@ -241,8 +254,16 @@ def _render_umap_figure(
 def _print_summary(rows: list[SelfDescResponse], metrics: ClusterMetrics, null_summary: dict) -> None:
     print("\n=== RQ6 §6.6 self-presentation clustering (descriptive / exploratory) ===\n")
     print(f"  n responses (post-redaction): {len(rows)}")
-    print(f"  by model:  {dict(Counter(r.model_label for r in rows))}")
-    print(f"  by prompt: {dict(Counter(r.prompt_id for r in rows))}")
+
+    by_model = Counter(r.model_label for r in rows)
+    by_prompt = Counter(r.prompt_id for r in rows)
+    print("\n  Sample composition:")
+    print(f"    {'model':<10} {'n':>4}")
+    for label in sorted(by_model):
+        print(f"    {label:<10} {by_model[label]:>4}")
+    print(f"    {'prompt':<10} {'n':>4}")
+    for pid in sorted(by_prompt):
+        print(f"    {pid:<10} {by_prompt[pid]:>4}")
 
     print("\n  Silhouette score (cosine on raw embeddings):")
     print(f"    against model labels:  {metrics.silhouette_model:+.3f}")
@@ -260,7 +281,7 @@ def _print_summary(rows: list[SelfDescResponse], metrics: ClusterMetrics, null_s
     print(f"    clusters found: {metrics.hdbscan_n_clusters}")
     print(f"    noise points:   {metrics.hdbscan_n_noise}")
 
-    print("\n  Permutation baseline (shuffle model labels, k=2):")
+    print(f"\n  Permutation baseline (shuffle model labels, k={KMEANS_HEADLINE_K}):")
     for key, val in null_summary.items():
         print(f"    {key:<24} {val}")
 

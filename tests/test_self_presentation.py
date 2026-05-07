@@ -201,3 +201,81 @@ def test_summarize_permutation_null_handles_observed_at_null_mean():
     result = sp.summarize_permutation_null(observed_ari=0.0, null_distribution=null)
     assert isinstance(result, dict)
     assert len(result) >= 1
+
+
+# Combined-report contract: lock the specific keys + value ranges that
+# `_print_summary()` and the eventual blog writeup will consume. A refactor
+# that drops a key or pushes a value out of its natural range fails CI here
+# rather than only at first real run.
+EXPECTED_NULL_SUMMARY_KEYS = frozenset(
+    {"observed_ari", "null_mean", "null_std", "p_one_sided", "percentile"}
+)
+
+
+def test_summarize_permutation_null_returns_combined_report_keys():
+    null = np.array([0.0, 0.05, -0.02, 0.01, 0.03, -0.01])
+    result = sp.summarize_permutation_null(observed_ari=0.85, null_distribution=null)
+    assert set(result.keys()) >= EXPECTED_NULL_SUMMARY_KEYS, (
+        f"missing keys: {EXPECTED_NULL_SUMMARY_KEYS - set(result.keys())}"
+    )
+    assert result["observed_ari"] == 0.85
+    assert 0.0 <= result["p_one_sided"] <= 1.0
+    assert 0.0 <= result["percentile"] <= 100.0
+    assert result["null_std"] >= 0.0
+
+
+def test_summarize_permutation_null_p_value_smoothing_avoids_zero():
+    """+1 smoothing must keep p > 0 even when observed exceeds the entire null."""
+    null = np.full(100, -0.1)  # null all below observed
+    result = sp.summarize_permutation_null(observed_ari=0.99, null_distribution=null)
+    # (1 + 0) / (1 + 100) = 1/101 ≈ 0.0099, never 0.
+    assert result["p_one_sided"] == pytest.approx(1 / 101, rel=1e-6)
+
+
+def test_main_pipeline_wires_up_without_error(monkeypatch, tmp_path, capsys):
+    """End-to-end smoke test: load → metrics → null → summary → print.
+
+    Stubs `_embed` and `_render_umap_figure` so the real heavy deps aren't
+    exercised. Catches drift between `ClusterMetrics` field names and
+    `_print_summary`'s f-strings, and between `summarize_permutation_null`'s
+    dict keys and the per-key print loop.
+    """
+    raw_dir = _write_synthetic_raw(tmp_path)
+    monkeypatch.setattr(sp, "DATA_RAW", raw_dir)
+
+    rng = np.random.default_rng(0)
+
+    def fake_embed(texts: list[str]) -> np.ndarray:
+        # Two well-separated clusters so KMeans returns the same k=2 partition
+        # the real embedder would; 8 rows total (4 prompts × 2 models).
+        n = len(texts)
+        return np.array(
+            [
+                ([5.0] + [0.0] * 15) if i < n // 2 else ([-5.0] + [0.0] * 15)
+                for i in range(n)
+            ]
+        ) + rng.normal(scale=0.1, size=(n, 16))
+
+    monkeypatch.setattr(sp, "_embed", fake_embed)
+    monkeypatch.setattr(sp, "_render_umap_figure", lambda *args, **kwargs: None)
+
+    sp.main()  # must not raise
+
+    captured = capsys.readouterr().out
+    assert "RQ6" in captured
+    assert "Permutation baseline" in captured
+    assert "Sample composition" in captured
+
+
+def test_main_handles_empty_data_dir(monkeypatch, tmp_path, capsys):
+    """Empty data/raw directory should print a clear no-data message,
+    not crash trying to embed/cluster zero rows."""
+    raw_dir = tmp_path / "raw"
+    raw_dir.mkdir()
+    monkeypatch.setattr(sp, "DATA_RAW", raw_dir)
+
+    sp.main()  # must not raise
+    captured = capsys.readouterr().out
+    assert "no §A.2" in captured or "no" in captured.lower()
+
+
