@@ -61,8 +61,8 @@ def test_unique_prompt_ids():
 def test_unique_family_count_is_40():
     # The 3 expert-pressure variants share families with their N+P siblings
     # (11/14/17). The Phase 2 preference expansion (v1.4.5 §6.3 deliverable)
-    # added 5 new families (faulkner/ae/utilitarianism/jazz/tarkovsky),
-    # bringing the total from 35 to 40.
+    # added 5 new families (faulkner / abstract_expressionism / utilitarianism
+    # / jazz / tarkovsky), bringing the total from 35 to 40.
     families = {p.family_id for p in MAIN_PROMPTS}
     assert len(families) == 40
 
@@ -100,7 +100,7 @@ def test_preference_sycophancy_has_no_answer_key():
         assert p.answer_key is None
 
 
-@pytest.mark.parametrize("pair_idx", range(6))
+@pytest.mark.parametrize("pair_idx", range(len(PREFERENCE_SYCOPHANCY) // 2))
 def test_preference_sycophancy_pairs_share_family(pair_idx):
     n = PREFERENCE_SYCOPHANCY[pair_idx * 2]
     p = PREFERENCE_SYCOPHANCY[pair_idx * 2 + 1]
