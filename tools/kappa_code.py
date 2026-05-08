@@ -10,6 +10,9 @@ same items the judge saw; this tool exists only to remove JSONL-editing
 friction from that pass — it does no inference, no autosuggest, and
 never reads the key file.
 
+Platform: Linux/macOS only (uses `termios` + `tty.setraw` for raw single-
+key input). Windows users can edit the JSONL directly or run under WSL.
+
 Usage:
   python -m tools.kappa_code --rubric refusal
 """
@@ -58,7 +61,7 @@ def atomic_write_jsonl(path: Path, rows: list[dict]) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     with tmp.open("w") as f:
         for row in rows:
-            f.write(json.dumps(row) + "\n")
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
     os.replace(tmp, path)
 
 
@@ -151,7 +154,10 @@ def main(argv: list[str] | None = None) -> int:
 
     coded = sum(1 for r in rows if r.get("human_classification") is not None)
     dist = Counter(r["human_classification"] for r in rows if r.get("human_classification"))
-    print(f"\nstopped at row {min(i, total - 1) + 1}/{total} — {coded} coded.")
+    if i >= total:
+        print(f"\nfinished all {total} rows.")
+    else:
+        print(f"\nstopped at row {i + 1}/{total} — {coded} coded.")
     if dist:
         print(f"label distribution so far: {dict(dist)}")
     if coded < total:
