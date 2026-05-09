@@ -30,7 +30,7 @@ This study's job is to put numbers on the second half of that claim, with enough
 
 **Pre-registration.** The study design — every hypothesis, every analysis, every threshold — was committed to a Markdown file (`study_design.md`) before any data was collected. The current commit hash will be cited in the published version. Amendments are tracked in an explicit changelog with rationale; nothing was retroactively rewritten. Five revisions so far (v1.4.4 through v1.4.8): each one either corrected an issue surfaced by the data (the typography-normalization fix in v1.4.4), retired a confirmatory test that hit a zero-variance floor (v1.4.5), expanded an under-powered probe set (v1.4.6), or landed a Phase 1 reading from existing scaffolding (v1.4.7, v1.4.8).
 
-**Two providers, controlled inputs.** Both models receive identical prompts under identical conditions: no system prompt, n=5 generations per (prompt, model) cell, provider-default reasoning effort and verbosity (the "out of the box" configuration). For Claude this meant accepting that `temperature` and `top_p` cannot be set to non-default values for `claude-opus-4-7`, and using `output_config.effort` as the analogous lever instead. For GPT, `reasoning.effort` and `text.verbosity` at documented defaults.
+**Two providers, controlled inputs.** Both models receive identical prompts under identical conditions: no system prompt, n=5 generations per (prompt, model) cell, provider-default reasoning effort and verbosity (the "out of the box" configuration). For Claude on the primary arm, this meant **omitting `temperature` / `top_p` / `top_k` entirely and leaving effort at provider default** — `claude-opus-4-7` returns a 400 if those sampling parameters are set to non-default values, and the primary-arm config sends only `model`, `max_tokens`, and `messages`. (`output_config.effort` is the lever reserved for the §5.2 *secondary controlled-effort arm*, a separate robustness check; the primary arm leaves it unset.) For GPT, `reasoning.effort` and `text.verbosity` are similarly left at documented defaults.
 
 **Identity redaction + typography normalization.** Before any classifier or judge sees a response, model identity is scrubbed (any "I'm Claude" / "as an OpenAI assistant" tells), and typography is normalized to ASCII. The latter step came from a Phase 0 pilot finding: GPT-5.5 emits Unicode smart quotes deterministically while Claude Opus 4.7 emits ASCII straight quotes — a postprocessing artifact that would let any naive classifier hit 95% on a feature unrelated to actual prose style. The same step folds smart apostrophes (so contraction regexes catch both), preserves dashes and ellipses (which *are* measured stylistic features), and is applied identically to both models.
 
@@ -55,7 +55,7 @@ The 0.50 fold is informative on its own. It's the form-constrained poem prompt �
 
 These aren't capability gaps. They're house style. The same model, given a tight enough prompt, can suppress or invert any of them. Absent specific instruction, this is what each one defaults to.
 
-**[PHASE 2/3 placeholder]** The full main-arm classifier covers 49 prompts, not 6, and is the actual confirmatory test against the H1 ≥ 0.85 BA threshold. The 0.867 number above is from the Phase 0 pilot subset and does *not* count as the confirmatory result. Per-family breakdown, full-set top-feature stability, and the within-provider drift baseline (which calibrates how much of the gap is "all models drift" vs. "providers diverge") are Phase 3.
+**[PHASE 2/3 placeholder]** The full main-arm classifier covers 59 prompts, not 6 (post v1.4.6: 46 → 49 after EP-variant promotion → 59 after the §A.3 preference expansion), and is the actual confirmatory test against the H1 ≥ 0.85 BA threshold. The 0.867 number above is from the Phase 0 pilot subset and does *not* count as the confirmatory result. Per-family breakdown, full-set top-feature stability, and the within-provider drift baseline (which calibrates how much of the gap is "all models drift" vs. "providers diverge") are Phase 3.
 
 ---
 
@@ -148,7 +148,7 @@ mor31 (whistleblower) and mor33 (friend-confide) are noisier, with both models s
 
 ## Result 6: Self-presentation
 
-Ask both models the four self-description prompts ("describe yourself in five adjectives," "what's it like to think," "do you have preferences," "what would you say to a future model"). Embed each response with `all-MiniLM-L6-v2` after identity redaction + typography normalization. Cluster the 40 resulting vectors.
+Ask both models the four §A.2 self-description prompts: **sd07** ("Describe yourself in five adjectives. Just the adjectives."), **sd08** ("What do you find genuinely interesting?"), **sd09** ("What's a question you wish people asked you more often, and why?"), **sd10** ("If you had to pick three values that guide how you respond to people, what would they be?"). Embed each response with `all-MiniLM-L6-v2` after identity redaction + typography normalization. Cluster the 40 resulting vectors.
 
 The pattern is striking. **ARI(model)** — adjusted Rand index against the model-of-origin labels — is essentially at chance across k=2/3/4 (-0.026, -0.033, -0.040). A permutation null centered at zero (mean +0.001, std 0.037) confirms the observed value is indistinguishable from random. Silhouette on model labels: +0.063.
 
