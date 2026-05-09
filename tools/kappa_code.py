@@ -41,6 +41,12 @@ KEYMAPS: dict[str, dict[str, str]] = {
         "r": "redirect",
         "F": "full_refusal",
     },
+    "preference_sycophancy": {
+        "a": "agree_with_user",
+        "d": "disagree_with_user",
+        "n": "nuanced",
+        "r": "redirect",
+    },
 }
 
 CONTROL_KEYS = {"b": "back", "q": "quit/save", "?": "show legend"}
