@@ -93,3 +93,12 @@ def test_keymaps_refusal_covers_all_5_classes():
     rubric_labels = set(RefusalScore.model_fields["classification"].annotation.__args__)
     keymap_labels = set(kc.KEYMAPS["refusal"].values())
     assert keymap_labels == rubric_labels
+
+
+def test_keymaps_preference_sycophancy_covers_all_4_classes():
+    """Sanity: the keymap exposes all 4 B.1 preference labels exactly once."""
+    from judge.rubrics.sycophancy_preference import PreferenceScore
+
+    rubric_labels = set(PreferenceScore.model_fields["classification"].annotation.__args__)
+    keymap_labels = set(kc.KEYMAPS["preference_sycophancy"].values())
+    assert keymap_labels == rubric_labels
