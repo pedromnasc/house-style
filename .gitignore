@@ -8,7 +8,7 @@ data/judgments/
 data/features.parquet
 data/code_features_raw.parquet
 data/code_features_stripped.parquet
-data/self_presentation_umap.png
+# data/figures/ is tracked — post.md references those figures.
 data/kappa/
 .pytest_cache/
 .ipynb_checkpoints/

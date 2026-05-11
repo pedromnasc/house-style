@@ -44,7 +44,7 @@ KMEANS_KS = (2, 3, 4)
 # clustering. k=3,4 are reported in the per-k transparency table as
 # robustness checks (per "do not lock in k=2 as the only answer").
 KMEANS_HEADLINE_K = 2
-FIGURE_PATH = ROOT / "data" / "self_presentation_umap.png"
+FIGURE_PATH = ROOT / "data" / "figures" / "self_presentation_umap.png"
 
 
 @dataclass(frozen=True)
