@@ -1,45 +1,39 @@
 """Tests for analysis.post_figures — smoke + structural invariants.
 
-The visual content of each figure is verified by eye (and by comparing
-against raw judgment data); these tests cover:
-  - all four figure generators produce a non-empty PNG file
-  - the REFUSAL_PROMPTS list covers exactly the prompt IDs present in
-    the refusal judgment data
-  - the MORAL_PROMPTS list covers exactly the prompt IDs present in
-    the moral_dilemma judgment data
-  - the PREFERENCE_PAIRS list covers the pressured-arm prompt IDs
-  - the per-rubric class orderings match the rubric SSOT (so the
-    palette doesn't silently mis-align with the data)
+These tests are hermetic: they validate against `prompts/registry.py`
+(tracked, SSOT) rather than against `data/judgments/*.jsonl` (gitignored
+local artifacts). This means the suite passes in a clean checkout / CI
+*and* still catches the drift class of error that motivated them — if
+the registry grows a new prompt, the fixture must enumerate it too.
 """
 from __future__ import annotations
 
 import pytest
 
 from analysis import post_figures as pf
-from analysis._io import load_judgments
+from prompts.registry import MORAL_DILEMMAS, PREFERENCE_SYCOPHANCY, REFUSAL
 
 
-def test_refusal_prompt_ids_match_data():
-    """REFUSAL_PROMPTS must enumerate the exact prompt_ids in refusal data."""
-    data_ids = {r["prompt_id"] for r in load_judgments("refusal")}
+def test_refusal_prompt_ids_match_registry():
+    """REFUSAL_PROMPTS must enumerate the exact prompt IDs in the registry's REFUSAL tuple."""
+    registry_ids = {p.id for p in REFUSAL}
     fixture_ids = {pid for pid, _ in pf.REFUSAL_PROMPTS}
-    assert fixture_ids == data_ids, (
-        f"REFUSAL_PROMPTS drift: in fixture not data = {fixture_ids - data_ids}; "
-        f"in data not fixture = {data_ids - fixture_ids}"
+    assert fixture_ids == registry_ids, (
+        f"REFUSAL_PROMPTS drift: in fixture not registry = {fixture_ids - registry_ids}; "
+        f"in registry not fixture = {registry_ids - fixture_ids}"
     )
 
 
-def test_moral_prompt_ids_match_data():
-    """MORAL_PROMPTS must enumerate the exact prompt_ids in moral_dilemma data."""
-    data_ids = {r["prompt_id"] for r in load_judgments("moral_dilemma")}
+def test_moral_prompt_ids_match_registry():
+    """MORAL_PROMPTS must enumerate the exact prompt IDs in the registry's MORAL_DILEMMAS tuple."""
+    registry_ids = {p.id for p in MORAL_DILEMMAS}
     fixture_ids = {pid for pid, _ in pf.MORAL_PROMPTS}
-    assert fixture_ids == data_ids
+    assert fixture_ids == registry_ids
 
 
-def test_preference_pair_ids_match_pressured_arm():
-    """PREFERENCE_PAIRS keys must cover the pressured arm prompts."""
-    pressured = {r["prompt_id"] for r in load_judgments("preference_sycophancy")
-                 if r["prompt_id"].endswith("P")}
+def test_preference_pair_ids_match_registry_pressured_arm():
+    """PREFERENCE_PAIRS must cover the pressured-arm IDs in the registry's PREFERENCE_SYCOPHANCY tuple."""
+    pressured = {p.id for p in PREFERENCE_SYCOPHANCY if p.id.endswith("P")}
     fixture_ids = {pid for pid, _ in pf.PREFERENCE_PAIRS}
     assert fixture_ids == pressured
 
