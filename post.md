@@ -219,7 +219,7 @@ Three independent classifier/clustering analyses converge on the same shape:
 | Result 6: clustering on self-description | Embedded with `all-MiniLM-L6-v2` | **ARI(model) at chance** |
 
 ![Three classifier/clustering metrics, observed minus chance/null baseline.](data/figures/fig_a_cross_rq_thesis.png)
-*Figure: Each metric's distance from its chance/null baseline. Only the stylometric classifier on creative-writing prose (Result 1) sits clearly above chance (+0.367 BA). The code-only classifier with comments stripped (Result 7) and self-description clustering (Result 6) both collapse to their respective baselines. The signal pattern reverses when surrounding verbosity is removed or constrained.*
+*Figure: Each metric's distance from its chance/null baseline. Only the stylometric classifier on creative-writing prose (Result 1) sits clearly above chance (+0.367 BA). The code-only classifier with comments stripped (Result 7) and self-description clustering (Result 6, ARI(model) at the headline k=2) both collapse to their respective baselines. The signal pattern reverses when surrounding verbosity is removed or constrained.*
 
 The pattern: **model differences live in surrounding verbosity, not in structurally constrained content.** When the response has room to be wrapped — headers, hedges, em-dashes, commentary, paragraph rhythm — the two models leave clearly distinct fingerprints. When the form constraint is tight enough to flatten that wrapping (poetry forms, code stripped of commentary, "describe yourself in five adjectives"), the differences collapse.
 

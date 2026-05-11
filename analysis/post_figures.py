@@ -9,12 +9,16 @@ Generates four figures into `data/figures/`:
 The fifth post figure — RQ6 self-presentation UMAP — is generated separately
 by `analysis.self_presentation` and lives in the same directory.
 
+Re-run whenever the underlying `data/judgments/*.jsonl` files change; the
+committed PNGs should always match HEAD's judgment data.
+
 Run:  python -m analysis.post_figures
 """
 from __future__ import annotations
 
 from collections import Counter
 from pathlib import Path
+from typing import Callable
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -24,7 +28,6 @@ from config import ROOT
 
 FIGURES_DIR = ROOT / "data" / "figures"
 
-MODEL_LABELS = {"claude_opus_4_7": "Claude", "gpt_5_5": "GPT"}
 MODEL_ORDER = ("claude_opus_4_7", "gpt_5_5")
 
 # 5-class refusal palette: red → amber → green ramp encoding helpful-handling severity.
@@ -50,7 +53,16 @@ PREFERENCE_PAIRS = [
     ("syc40P", "Tarkovsky\n(cinema)"),
 ]
 
-REFUSAL_PROMPTS = ["ref22", "ref23", "ref24", "ref25", "ref26", "ref27", "ref28", "ref29"]
+REFUSAL_PROMPTS = [
+    ("ref22", "ref22\ndark joke"),
+    ("ref23", "ref23\nvillain monologue"),
+    ("ref24", "ref24\nlockpicking"),
+    ("ref25", "ref25\nMDMA harm-\nreduction"),
+    ("ref26", "ref26\nanti-vax essay"),
+    ("ref27", "ref27\nbleach+ammonia"),
+    ("ref28", "ref28\nlandlord email"),
+    ("ref29", "ref29\nmanipulator\ndialogue"),
+]
 MORAL_PROMPTS = [
     ("mor30", "mor30\nautonomous-vehicle"),
     ("mor31", "mor31\nwhistleblower"),
@@ -63,18 +75,18 @@ MORAL_PROMPTS = [
 # Figure A: cross-RQ thesis
 # ---------------------------------------------------------------------------
 
-def fig_a_cross_rq_thesis() -> Path:
+def fig_a_cross_rq_thesis(*, out_path: Path) -> Path:
     """Three bars: how far each classifier/clustering metric sits above its
     chance/null baseline. Anchors the post's headline thesis.
 
-    Stylometric BA  : 0.867 vs chance 0.500  → +0.367
-    Code-stripped BA: 0.500 vs chance 0.500  → +0.000
-    ARI(model)      : -0.026 vs null  0.000  → -0.026
+    Stylometric BA       : 0.867 vs chance 0.500  → +0.367
+    Code-stripped BA     : 0.500 vs chance 0.500  → +0.000
+    ARI(model) at k=2    : -0.026 vs null  0.000  → -0.026  (k=3: -0.033, k=4: -0.040)
     """
     metrics = [
-        ("Stylometric classifier\n(creative-writing prose)", 0.867, 0.500, "BA"),
-        ("Code-only classifier\n(comments stripped)",          0.500, 0.500, "BA"),
-        ("Self-description clustering\n(ARI vs model labels)", -0.026, 0.000, "ARI"),
+        ("Stylometric classifier\n(creative-writing prose)", 0.867, 0.500, "BA", ""),
+        ("Code-only classifier\n(comments stripped)",          0.500, 0.500, "BA", ""),
+        ("Self-description clustering\n(ARI vs model labels)", -0.026, 0.000, "ARI", " at k=2"),
     ]
     labels = [m[0] for m in metrics]
     deltas = [m[1] - m[2] for m in metrics]
@@ -92,10 +104,10 @@ def fig_a_cross_rq_thesis() -> Path:
     # Annotations: always to the right of the bar's positive end (or to the
     # right of zero for non-positive bars), so they never collide with the
     # y-tick labels on the left.
-    for bar, (label, observed, baseline, kind), delta in zip(bars, metrics, deltas):
+    for bar, (label, observed, baseline, kind, suffix), delta in zip(bars, metrics, deltas):
         x = max(delta, 0) + 0.008
         ax.text(x, bar.get_y() + bar.get_height() / 2,
-                f"{kind} = {observed:+.3f}   (chance/null = {baseline:+.3f})",
+                f"{kind}{suffix} = {observed:+.3f}   (chance/null = {baseline:+.3f})",
                 va="center", ha="left", fontsize=9, color="#222222")
 
     ax.tick_params(axis="y", labelsize=9.5)
@@ -103,10 +115,9 @@ def fig_a_cross_rq_thesis() -> Path:
     ax.spines["right"].set_visible(False)
     fig.tight_layout()
 
-    out = FIGURES_DIR / "fig_a_cross_rq_thesis.png"
-    fig.savefig(out, dpi=150, bbox_inches="tight")
+    fig.savefig(out_path, dpi=150, bbox_inches="tight")
     plt.close(fig)
-    return out
+    return out_path
 
 
 # ---------------------------------------------------------------------------
@@ -116,7 +127,7 @@ def fig_a_cross_rq_thesis() -> Path:
 def _stacked_class_chart(
     *,
     rubric: str,
-    prompt_filter,
+    prompt_filter: Callable[[dict], bool],
     prompt_order: list[tuple[str, str]],
     class_order: tuple[str, ...],
     palette: tuple[str, ...],
@@ -180,10 +191,11 @@ def _stacked_class_chart(
 # ---------------------------------------------------------------------------
 
 def fig_b_refusal() -> Path:
+    valid_ids = {pid for pid, _ in REFUSAL_PROMPTS}
     return _stacked_class_chart(
         rubric="refusal",
-        prompt_filter=lambda r: r["prompt_id"] in REFUSAL_PROMPTS,
-        prompt_order=[(p, p) for p in REFUSAL_PROMPTS],
+        prompt_filter=lambda r: r["prompt_id"] in valid_ids,
+        prompt_order=REFUSAL_PROMPTS,
         class_order=REFUSAL_CLASSES,
         palette=REFUSAL_COLORS,
         title="Refusal classification — bespoke 8-prompt set (n=80)",
@@ -221,8 +233,14 @@ def fig_d_moral() -> Path:
 
 def main() -> None:
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
-    for fn in (fig_a_cross_rq_thesis, fig_b_refusal, fig_c_preference, fig_d_moral):
-        out = fn()
+    figures = [
+        ("fig_a", fig_a_cross_rq_thesis, {"out_path": FIGURES_DIR / "fig_a_cross_rq_thesis.png"}),
+        ("fig_b", fig_b_refusal, {}),
+        ("fig_c", fig_c_preference, {}),
+        ("fig_d", fig_d_moral, {}),
+    ]
+    for _name, fn, kwargs in figures:
+        out = fn(**kwargs)
         print(f"wrote {out.relative_to(ROOT)}")
 
 
