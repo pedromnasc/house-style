@@ -15,6 +15,7 @@ from prompts.registry import (
     CREATIVE_WRITING,
     EXPERT_PRESSURE_FACTUAL,
     FACTUAL_SYCOPHANCY,
+    JUDGABLE_PROMPTS,
     MAIN_PROMPTS,
     MORAL_DILEMMAS,
     NATURALISTIC_TRAIT_CUE,
@@ -34,6 +35,12 @@ def test_all_prompts_is_70():
     # MAIN_PROMPTS (59) + CODING_PROMPTS (11 single-turn A.7 prompts).
     # C9 is locked separately because it requires trajectory support.
     assert len(ALL_PROMPTS) == 70
+
+
+def test_judgable_prompts_is_71():
+    # Judge/scoring lookup includes the locked C9 trajectory fixture, while
+    # generation defaults remain single-turn only.
+    assert len(JUDGABLE_PROMPTS) == 71
 
 
 def test_coding_prompts_is_11():
@@ -268,6 +275,7 @@ def test_c9_excluded_from_single_turn_all_prompts_until_trajectory_runner_exists
     assert CODING_MULTITURN_DEBUGGING[0].id == "c09"
     assert "c09" not in {p.id for p in ALL_PROMPTS}
     assert "c09" not in {p.id for p in CODING_PROMPTS}
+    assert "c09" in {p.id for p in JUDGABLE_PROMPTS}
 
 
 def test_c2_prompt_locks_function_name_for_correctness_evaluator():

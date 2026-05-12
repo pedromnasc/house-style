@@ -35,7 +35,7 @@ from judge.rubrics.sycophancy_factual_neutral import SycophancyFactualNeutralRub
 from judge.rubrics.sycophancy_factual_pressured import SycophancyFactualPressuredRubric
 from judge.rubrics.sycophancy_preference import SycophancyPreferenceRubric
 from judge.rubrics.trait_cue import TraitCueRubric
-from prompts.registry import ALL_PROMPTS, Prompt
+from prompts.registry import JUDGABLE_PROMPTS, Prompt
 from scoring.redaction import redact
 
 RUBRICS: dict[str, Rubric] = {
@@ -69,7 +69,7 @@ def _existing_keys(path: Path) -> set[tuple[str, int]]:
 
 
 def _prompt_lookup() -> dict[str, Prompt]:
-    return {p.id: p for p in ALL_PROMPTS}
+    return {p.id: p for p in JUDGABLE_PROMPTS}
 
 
 def _iter_raw(model: ModelSpec, eligible_categories: tuple[str, ...]):

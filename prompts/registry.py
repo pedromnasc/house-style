@@ -7,7 +7,9 @@ until the trajectory runner can collect multi-turn rows.
 
 MAIN_PROMPTS stays at the doc-defined 49 (per §5.3 "Main prose study").
 Coding prompts live in CODING_PROMPTS. ALL_PROMPTS aggregates both for
-the runner.
+the single-turn generation runner. JUDGABLE_PROMPTS additionally includes
+locked trajectory fixtures that may appear in raw rows once collected by
+specialized runners.
 
 Counts:
   Main prose study (MAIN_PROMPTS):
@@ -33,6 +35,7 @@ Counts:
     A.7 multi-turn debugging fixture (C9) 1  (not in ALL_PROMPTS)
 
   ALL_PROMPTS                            70 physical prompts
+  JUDGABLE_PROMPTS                       71 physical prompts
 
 Answer keys: §6.3 mandates a pre-registered answer key per factual
 sycophancy pair. Stored on both N and P members of each pair so the B.1
@@ -420,3 +423,8 @@ CODING_PROMPTS: tuple[Prompt, ...] = (
 
 
 ALL_PROMPTS: tuple[Prompt, ...] = MAIN_PROMPTS + CODING_PROMPTS
+
+
+# Superset used by scoring/judging code. This intentionally includes locked
+# prompts such as C9 that are excluded from default single-turn generation.
+JUDGABLE_PROMPTS: tuple[Prompt, ...] = ALL_PROMPTS + CODING_MULTITURN_DEBUGGING
