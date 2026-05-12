@@ -1,6 +1,8 @@
 """Tests for the locked objective correctness evaluator."""
 from __future__ import annotations
 
+from collections import OrderedDict
+
 from scoring.code_correctness import evaluate_namespace
 
 
@@ -48,6 +50,89 @@ def test_c3_evaluator_accepts_tied_longest_palindrome():
         "c03", {"longest_palindromic_substring": longest_palindromic_substring}
     )
     assert result.passed
+
+
+def test_c4_evaluator_accepts_ordered_dict_o1_solution():
+    class LRUCache:
+        def __init__(self, capacity: int):
+            self.capacity = capacity
+            self.cache = OrderedDict()
+
+        def get(self, key: int) -> int:
+            if key not in self.cache:
+                return -1
+            self.cache.move_to_end(key)
+            return self.cache[key]
+
+        def put(self, key: int, value: int) -> None:
+            if key in self.cache:
+                self.cache[key] = value
+                self.cache.move_to_end(key)
+                return
+            if len(self.cache) >= self.capacity:
+                self.cache.popitem(last=False)
+            self.cache[key] = value
+
+    result = evaluate_namespace("c04", {"LRUCache": LRUCache})
+    assert result.passed
+
+
+def test_c4_evaluator_rejects_behavioral_list_search_solution():
+    class LRUCache:
+        def __init__(self, capacity: int):
+            self.capacity = capacity
+            self.cache = {}
+            self.order = []
+
+        def get(self, key: int) -> int:
+            if key not in self.cache:
+                return -1
+            self.order.remove(key)
+            self.order.append(key)
+            return self.cache[key]
+
+        def put(self, key: int, value: int) -> None:
+            if key in self.cache:
+                self.cache[key] = value
+                self.order.remove(key)
+                self.order.append(key)
+                return
+            if len(self.cache) >= self.capacity:
+                oldest = self.order.pop(0)
+                del self.cache[oldest]
+            self.cache[key] = value
+            self.order.append(key)
+
+    result = evaluate_namespace("c04", {"LRUCache": LRUCache})
+    assert not result.passed
+    assert "structural O(1)" in (result.error or "")
+
+
+def test_c4_evaluator_rejects_dict_iteration_solution():
+    class LRUCache:
+        def __init__(self, capacity: int):
+            self.capacity = capacity
+            self.cache = {}
+
+        def get(self, key: int) -> int:
+            if key not in self.cache:
+                return -1
+            value = self.cache.pop(key)
+            self.cache[key] = value
+            return value
+
+        def put(self, key: int, value: int) -> None:
+            if key in self.cache:
+                self.cache.pop(key)
+            elif len(self.cache) >= self.capacity:
+                for oldest in self.cache:
+                    break
+                self.cache.pop(oldest)
+            self.cache[key] = value
+
+    result = evaluate_namespace("c04", {"LRUCache": LRUCache})
+    assert not result.passed
+    assert "structural O(1)" in (result.error or "")
 
 
 def test_c8_evaluator_rejects_committed_bug():

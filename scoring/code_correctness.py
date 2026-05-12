@@ -6,8 +6,9 @@ used later to build the §6.7 correct-only classifier subset.
 """
 from __future__ import annotations
 
+import dis
 from dataclasses import dataclass
-from types import MappingProxyType
+from types import CodeType, MappingProxyType
 from typing import Any, Mapping
 
 from prompts import coding_hidden_tests as cases
@@ -40,6 +41,83 @@ def _result(prompt_id: str, checks: list[bool], error: str | None = None) -> Cor
     )
 
 
+def _function_for_attr(cls: type, name: str):
+    obj = cls.__dict__.get(name)
+    if isinstance(obj, (staticmethod, classmethod)):
+        obj = obj.__func__
+    if callable(obj) and hasattr(obj, "__code__"):
+        return obj
+    return None
+
+
+def _code_objects(code: CodeType):
+    yield code
+    for const in code.co_consts:
+        if isinstance(const, CodeType):
+            yield from _code_objects(const)
+
+
+def _c4_structural_o1_error(cls: type) -> str | None:
+    """Conservative structural guard for C4's O(1) get/put requirement."""
+    disallowed_method_names = {
+        "count",
+        "index",
+        "items",
+        "keys",
+        "remove",
+        "sort",
+        "values",
+    }
+    disallowed_global_names = {"iter", "list", "next", "sorted"}
+    pending = ["get", "put"]
+    seen: set[str] = set()
+    while pending:
+        method_name = pending.pop()
+        if method_name in seen:
+            continue
+        seen.add(method_name)
+        fn = _function_for_attr(cls, method_name)
+        if fn is None:
+            return f"C4 structural O(1) check failed: missing method {method_name!r}"
+
+        for code in _code_objects(fn.__code__):
+            for instr in dis.get_instructions(code):
+                if (
+                    instr.opname in {"GET_ITER", "FOR_ITER"}
+                    or instr.opname.startswith("JUMP_BACKWARD")
+                ):
+                    return (
+                        "C4 structural O(1) check failed: iteration inside get/put "
+                        f"reachable code ({method_name})"
+                    )
+                if instr.opname == "BUILD_SLICE":
+                    return (
+                        "C4 structural O(1) check failed: slicing inside get/put "
+                        f"reachable code ({method_name})"
+                    )
+                if (
+                    instr.opname in {"LOAD_METHOD", "LOAD_ATTR"}
+                    and instr.argval in disallowed_method_names
+                ):
+                    return (
+                        "C4 structural O(1) check failed: disallowed search/iteration "
+                        f"method {instr.argval!r} in get/put reachable code ({method_name})"
+                    )
+                if (
+                    instr.opname in {"LOAD_GLOBAL", "LOAD_NAME"}
+                    and instr.argval in disallowed_global_names
+                ):
+                    return (
+                        "C4 structural O(1) check failed: disallowed helper "
+                        f"{instr.argval!r} in get/put reachable code ({method_name})"
+                    )
+
+        for name in fn.__code__.co_names:
+            if name not in seen and _function_for_attr(cls, name) is not None:
+                pending.append(name)
+    return None
+
+
 def evaluate_namespace(prompt_id: str, namespace: Mapping[str, Any]) -> CorrectnessResult:
     """Evaluate one task against the locked hidden cases.
 
@@ -64,7 +142,10 @@ def evaluate_namespace(prompt_id: str, namespace: Mapping[str, Any]) -> Correctn
             checks = [fn(s) in expected for s, expected in cases.C3_CASES]
         elif prompt_id == "c04":
             cls = ns["LRUCache"]
-            checks = []
+            structural_error = _c4_structural_o1_error(cls)
+            checks = [structural_error is None]
+            if structural_error is not None:
+                return _result(prompt_id, checks, structural_error)
             for capacity, operations in cases.C4_CASES:
                 cache = cls(capacity)
                 for op, key, value, expected in operations:

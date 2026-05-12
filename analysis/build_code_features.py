@@ -1,9 +1,10 @@
 """Build the §6.7 H7 code-feature parquets (raw + comments-stripped).
 
-Loads non-clarification coding generations from `data/raw/`, redacts identity
-strings (§5.5 hygiene), extracts the fenced code block, and computes the
-H7 feature vector twice — once on the raw code and once on a copy with
-comments + docstrings stripped.
+Loads non-clarification coding generations from `data/raw/`, including locked
+multi-turn fixture rows once collected by specialized runners, redacts identity
+strings (§5.5 hygiene), extracts the fenced code block, and computes the H7
+feature vector twice — once on the raw code and once on a copy with comments +
+docstrings stripped.
 
 C12 (clarification probe) is excluded: under-specified by design, and the
 response often contains no code at all (model asks a clarifying question
@@ -27,15 +28,17 @@ from config import (
     DATA_RAW,
     MODELS,
 )
-from prompts.registry import CODING_CLARIFICATION_CATEGORY, CODING_PROMPTS
+from prompts.registry import CODING_CLARIFICATION_CATEGORY, JUDGABLE_PROMPTS
 from scoring.code_extract import extract_code, has_fenced_code
 from scoring.code_features import extract as extract_features
 from scoring.code_strip import strip_comments_and_docstrings
 from scoring.redaction import normalize_typography, redact
 
-# §6.7 train set: every coding prompt except clarification probes.
+# §6.7 train set: every judgable coding prompt except clarification probes.
 INCLUDED_PROMPT_IDS: frozenset[str] = frozenset(
-    p.id for p in CODING_PROMPTS if p.category != CODING_CLARIFICATION_CATEGORY
+    p.id
+    for p in JUDGABLE_PROMPTS
+    if p.category.startswith("coding_") and p.category != CODING_CLARIFICATION_CATEGORY
 )
 
 
