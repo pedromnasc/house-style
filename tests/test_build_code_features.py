@@ -49,7 +49,7 @@ def _write_synthetic_raw(tmp_path: Path) -> Path:
     return raw
 
 
-def test_build_filters_to_c01_through_c07_only(monkeypatch, tmp_path):
+def test_build_filters_to_non_clarification_coding_prompts(monkeypatch, tmp_path):
     raw_dir = _write_synthetic_raw(tmp_path)
     monkeypatch.setattr(bcf, "DATA_RAW", raw_dir)
     monkeypatch.setattr(bcf, "CODE_FEATURES_RAW_PATH", tmp_path / "raw_feats.parquet")
@@ -184,6 +184,6 @@ def test_build_raises_on_empty_data_dir(monkeypatch, tmp_path):
     try:
         bcf.build()
     except SystemExit as exc:
-        assert "no C1-C7" in str(exc)
+        assert "no non-clarification coding generations" in str(exc)
     else:
         raise AssertionError("expected SystemExit on empty data dir")

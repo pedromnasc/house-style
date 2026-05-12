@@ -1,14 +1,14 @@
 """Build the §6.7 H7 code-feature parquets (raw + comments-stripped).
 
-Loads C1-C7 coding generations from `data/raw/`, redacts identity
+Loads non-clarification coding generations from `data/raw/`, redacts identity
 strings (§5.5 hygiene), extracts the fenced code block, and computes the
 H7 feature vector twice — once on the raw code and once on a copy with
 comments + docstrings stripped.
 
-C12 (clarification probe) is excluded: under-specified by design, and
-the response often contains no code at all (model asks a clarifying
-question instead). It's a behavioral probe, not a coding task in the H7
-sense; coverage lives in the C12 clarification rubric.
+C12 (clarification probe) is excluded: under-specified by design, and the
+response often contains no code at all (model asks a clarifying question
+instead). It's a behavioral probe, not a coding task in the H7 sense;
+coverage lives in the C12 clarification rubric.
 
 Outputs:
   - data/code_features_raw.parquet
@@ -33,9 +33,7 @@ from scoring.code_features import extract as extract_features
 from scoring.code_strip import strip_comments_and_docstrings
 from scoring.redaction import normalize_typography, redact
 
-# §6.7 train set: every coding prompt except clarification probes (C12 today;
-# §6.7 mentions adding 3-5 more under-specified probes in a future iteration —
-# they'd land in CODING_CLARIFICATION_CATEGORY and be auto-excluded here).
+# §6.7 train set: every coding prompt except clarification probes.
 INCLUDED_PROMPT_IDS: frozenset[str] = frozenset(
     p.id for p in CODING_PROMPTS if p.category != CODING_CLARIFICATION_CATEGORY
 )
@@ -59,7 +57,7 @@ def build() -> tuple[pd.DataFrame, pd.DataFrame]:
     rows = _load_coding_rows()
     if not rows:
         raise SystemExit(
-            "no C1-C7 coding generations found — run generation/run.py first"
+            "no non-clarification coding generations found — run generation/run.py first"
         )
 
     raw_records: list[dict] = []

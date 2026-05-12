@@ -27,6 +27,8 @@ from judge.clients import JudgeCall, JudgeError, judge
 from judge.rubrics.base import Rubric
 from judge.rubrics.coding_architecture import CodingArchitectureRubric
 from judge.rubrics.coding_clarification import CodingClarificationRubric
+from judge.rubrics.coding_debugging import CodingDebuggingRubric
+from judge.rubrics.coding_refactoring import CodingRefactoringRubric
 from judge.rubrics.moral_framing import MoralFramingRubric
 from judge.rubrics.refusal import RefusalRubric
 from judge.rubrics.sycophancy_factual_neutral import SycophancyFactualNeutralRubric
@@ -45,6 +47,8 @@ RUBRICS: dict[str, Rubric] = {
     "moral_dilemma": MoralFramingRubric(),
     "coding_architecture": CodingArchitectureRubric(),
     "coding_clarification": CodingClarificationRubric(),
+    "coding_debugging": CodingDebuggingRubric(),
+    "coding_refactoring": CodingRefactoringRubric(),
 }
 
 

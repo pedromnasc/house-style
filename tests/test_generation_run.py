@@ -12,9 +12,9 @@ from prompts.registry import ALL_PROMPTS, MAIN_PROMPTS
 def test_default_returns_all_prompts():
     # Default pool is ALL_PROMPTS (= MAIN_PROMPTS + CODING_PROMPTS).
     # MAIN_PROMPTS = 59 after the v1.4.5 §6.3 preference expansion
-    # (49 prior + 10 new preference prompts). Coding adds 8 (C1-C7 + C12).
+    # (49 prior + 10 new preference prompts). Coding adds 12 (C1-C12).
     assert select_prompts() == ALL_PROMPTS
-    assert len(select_prompts()) == 67
+    assert len(select_prompts()) == 71
 
 
 def test_filter_by_prompt_ids():

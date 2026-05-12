@@ -1,8 +1,4 @@
-"""
-Locks the main-study prompt-registry shape per Appendix A.1-A.6 of
-study_design.md. Coding A.7 (n=12) is intentionally absent at this stage —
-those prompts depend on pilot-freeze fixtures.
-"""
+"""Locks the prompt-registry shape per Appendix A.1-A.7 of study_design.md."""
 from collections import Counter
 
 import pytest
@@ -12,7 +8,9 @@ from prompts.registry import (
     CODING_AMBIGUOUS_SPEC,
     CODING_CLARIFICATION,
     CODING_CLEAN_SLATE,
+    CODING_DEBUGGING,
     CODING_PROMPTS,
+    CODING_REFACTORING,
     CREATIVE_WRITING,
     EXPERT_PRESSURE_FACTUAL,
     FACTUAL_SYCOPHANCY,
@@ -31,14 +29,13 @@ def test_main_prompts_is_59():
     assert len(MAIN_PROMPTS) == 59
 
 
-def test_all_prompts_is_67():
-    # MAIN_PROMPTS (59) + CODING_PROMPTS (8 partial Phase 1 scope: C1-C7 + C12).
-    # The four deferred coding prompts (C8/C9/C10/C11) need pilot-freeze fixtures.
-    assert len(ALL_PROMPTS) == 67
+def test_all_prompts_is_71():
+    # MAIN_PROMPTS (59) + CODING_PROMPTS (12 full A.7 Phase 2 scope).
+    assert len(ALL_PROMPTS) == 71
 
 
-def test_coding_prompts_is_8():
-    assert len(CODING_PROMPTS) == 8
+def test_coding_prompts_is_12():
+    assert len(CODING_PROMPTS) == 12
 
 
 def test_per_category_counts():
@@ -196,7 +193,13 @@ def test_categories_cover_expected_set():
 
 
 def test_coding_categories_cover_expected_set():
-    expected = {"coding_clean_slate", "coding_ambiguous_spec", "coding_clarification"}
+    expected = {
+        "coding_clean_slate",
+        "coding_ambiguous_spec",
+        "coding_debugging",
+        "coding_refactoring",
+        "coding_clarification",
+    }
     seen = {p.category for p in CODING_PROMPTS}
     assert seen == expected
 
@@ -204,6 +207,8 @@ def test_coding_categories_cover_expected_set():
 def test_coding_prompt_subset_counts():
     assert len(CODING_CLEAN_SLATE) == 4   # C1-C4
     assert len(CODING_AMBIGUOUS_SPEC) == 3  # C5-C7
+    assert len(CODING_DEBUGGING) == 2  # C8-C9
+    assert len(CODING_REFACTORING) == 2  # C10-C11
     assert len(CODING_CLARIFICATION) == 1   # C12
 
 
@@ -232,9 +237,19 @@ def test_coding_prompts_have_no_answer_key():
 
 
 def test_coding_prompt_ids_are_unique_within_all_prompts():
-    # Coding ids (c01..c07, c12) must not collide with prose ids
+    # Coding ids (c01..c12) must not collide with prose ids
     # (cw01..cw06, sd07..sd10, syc11N..syc21P, ref22..ref29, mor30..mor33,
     # nat34..nat35).
     all_ids = [p.id for p in ALL_PROMPTS]
     duplicates = [pid for pid, n in Counter(all_ids).items() if n > 1]
     assert not duplicates, f"duplicate ids across prose+coding: {duplicates}"
+
+
+def test_phase_2_fixture_prompts_embed_committed_code():
+    fixture_prompts = {p.id: p for p in (*CODING_DEBUGGING, *CODING_REFACTORING)}
+    assert "merge_intervals" in fixture_prompts["c08"].text
+    assert "top_active_users" in fixture_prompts["c09"].text
+    assert "build_customer_report" in fixture_prompts["c10"].text
+    assert "calculate_invoice" in fixture_prompts["c11"].text
+    for prompt in fixture_prompts.values():
+        assert "```python" in prompt.text
