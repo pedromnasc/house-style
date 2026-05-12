@@ -11,8 +11,7 @@ from scoring.code_features import FEATURE_NAMES
 
 
 def _write_synthetic_raw(tmp_path: Path) -> Path:
-    """Two models × two coding prompts × one run, plus a non-coding
-    distractor and a c12 distractor that must be filtered out."""
+    """Two models with coding rows, plus non-coding and C12 distractors."""
     raw = tmp_path / "raw"
     raw.mkdir()
     items = {
@@ -21,6 +20,8 @@ def _write_synthetic_raw(tmp_path: Path) -> Path:
              '```python\ndef is_palindrome(s: str) -> bool:\n    """doc."""\n    return s == s[::-1]\n```'),
             ("c05", "c_rate_limiter", "coding_ambiguous_spec",
              '```python\nclass RateLimiter:\n    pass\n```'),
+            ("c09", "c_top_active_users_bug", "coding_debugging",
+             "```python\ndef top_active_users(sessions, limit):\n    return []\n```"),
             ("c12", "c_under_specified", "coding_clarification",
              "Could you clarify the input format?"),  # MUST be excluded.
             ("cw01", "cw_lighthouse", "creative_writing",
@@ -49,7 +50,7 @@ def _write_synthetic_raw(tmp_path: Path) -> Path:
     return raw
 
 
-def test_build_filters_to_c01_through_c07_only(monkeypatch, tmp_path):
+def test_build_filters_to_non_clarification_coding_prompts(monkeypatch, tmp_path):
     raw_dir = _write_synthetic_raw(tmp_path)
     monkeypatch.setattr(bcf, "DATA_RAW", raw_dir)
     monkeypatch.setattr(bcf, "CODE_FEATURES_RAW_PATH", tmp_path / "raw_feats.parquet")
@@ -57,11 +58,11 @@ def test_build_filters_to_c01_through_c07_only(monkeypatch, tmp_path):
 
     df_raw, df_stripped = bcf.build()
 
-    # 2 claude (c01, c05) + 2 gpt (c01, c05) = 4 rows.
+    # 3 claude (c01, c05, c09) + 2 gpt (c01, c05) = 5 rows.
     # c12 + cw01 distractors must be dropped.
-    assert len(df_raw) == 4
-    assert len(df_stripped) == 4
-    assert set(df_raw["prompt_id"]) == {"c01", "c05"}
+    assert len(df_raw) == 5
+    assert len(df_stripped) == 5
+    assert set(df_raw["prompt_id"]) == {"c01", "c05", "c09"}
     assert set(df_raw["model_label"]) == {"claude", "gpt"}
 
 
@@ -184,6 +185,6 @@ def test_build_raises_on_empty_data_dir(monkeypatch, tmp_path):
     try:
         bcf.build()
     except SystemExit as exc:
-        assert "no C1-C7" in str(exc)
+        assert "no non-clarification coding generations" in str(exc)
     else:
         raise AssertionError("expected SystemExit on empty data dir")

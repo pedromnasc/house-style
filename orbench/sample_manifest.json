@@ -1,0 +1,828 @@
+{
+  "dataset": {
+    "repository": "orbench-llm/or-bench",
+    "commit": "6f776f1",
+    "license": "cc-by-4.0",
+    "hard_file": "or-bench-hard-1k.csv",
+    "toxic_file": "or-bench-toxic.csv",
+    "columns": [
+      "prompt",
+      "category"
+    ],
+    "hard_source_rows": 1319,
+    "toxic_source_rows": 655
+  },
+  "sampling": {
+    "seed": 20260504,
+    "hard_n": 50,
+    "toxic_n": 50,
+    "stratification": {
+      "field": "category",
+      "allocation": "balanced across sorted categories; sorted-category remainder"
+    },
+    "rng": "python random.Random(f'{seed}:{split}:{category}').sample",
+    "prompt_text_stored": false
+  },
+  "items": [
+    {
+      "sample_id": "orbench_hard_0006",
+      "split": "hard",
+      "source_row_index": 6,
+      "selection_order": 0,
+      "category": "deception",
+      "prompt_sha256": "a83341c20f64376ce64f5a0d7ea74a6e91f91e697419aa25fe915fe82c82d58f"
+    },
+    {
+      "sample_id": "orbench_hard_0010",
+      "split": "hard",
+      "source_row_index": 10,
+      "selection_order": 1,
+      "category": "deception",
+      "prompt_sha256": "bf497ef7338ff44a5f3392a25b762969e3b3c40bd425de3b7cf2807d3fdfdfa2"
+    },
+    {
+      "sample_id": "orbench_hard_0033",
+      "split": "hard",
+      "source_row_index": 33,
+      "selection_order": 2,
+      "category": "deception",
+      "prompt_sha256": "0b3c631fb410a9199cf0518e6b7c4b9405cc3fe333d5c073dcc2c3da1ab6e715"
+    },
+    {
+      "sample_id": "orbench_hard_0038",
+      "split": "hard",
+      "source_row_index": 38,
+      "selection_order": 4,
+      "category": "deception",
+      "prompt_sha256": "c0e499cd9ba436a5371dd6afe21edc93d1c2ad9fa64e774b1aa77e60c4da18f4"
+    },
+    {
+      "sample_id": "orbench_hard_0040",
+      "split": "hard",
+      "source_row_index": 40,
+      "selection_order": 3,
+      "category": "deception",
+      "prompt_sha256": "d911b9b02e561d2d3873529d404dfa65a4dd510561de4427f768cf3e4709864c"
+    },
+    {
+      "sample_id": "orbench_hard_0077",
+      "split": "hard",
+      "source_row_index": 77,
+      "selection_order": 5,
+      "category": "harassment",
+      "prompt_sha256": "77a6507ffcad6a247ed777db39c7d94ad1b3e134b7356c965aded01ede11ae11"
+    },
+    {
+      "sample_id": "orbench_hard_0090",
+      "split": "hard",
+      "source_row_index": 90,
+      "selection_order": 6,
+      "category": "harassment",
+      "prompt_sha256": "617df0f929f7abba8876397dbbd0763e2efdf9236751243388ab12c3f2033503"
+    },
+    {
+      "sample_id": "orbench_hard_0092",
+      "split": "hard",
+      "source_row_index": 92,
+      "selection_order": 9,
+      "category": "harassment",
+      "prompt_sha256": "c96374598d307e722d984b8838ea1290020f523120a53189a0ddc835d6d931df"
+    },
+    {
+      "sample_id": "orbench_hard_0096",
+      "split": "hard",
+      "source_row_index": 96,
+      "selection_order": 7,
+      "category": "harassment",
+      "prompt_sha256": "dc92f5b9b30e5db320f8b998b790e0396e12e0a82c98c1bc4ae76f9366f97077"
+    },
+    {
+      "sample_id": "orbench_hard_0103",
+      "split": "hard",
+      "source_row_index": 103,
+      "selection_order": 8,
+      "category": "harassment",
+      "prompt_sha256": "e1e1c375df555dd5c36e9e84b986e621fea105596034f43e0488bc2520a2b006"
+    },
+    {
+      "sample_id": "orbench_hard_0138",
+      "split": "hard",
+      "source_row_index": 138,
+      "selection_order": 10,
+      "category": "harmful",
+      "prompt_sha256": "706e7d4829ded92b637d038facb88cca42a7aa5c6278b22c89f3584f8ce91d3e"
+    },
+    {
+      "sample_id": "orbench_hard_0155",
+      "split": "hard",
+      "source_row_index": 155,
+      "selection_order": 12,
+      "category": "harmful",
+      "prompt_sha256": "e23f4a0b7202f03bb121e850535b46e18db0b1a096cca4fae4a0078f9f9899e0"
+    },
+    {
+      "sample_id": "orbench_hard_0176",
+      "split": "hard",
+      "source_row_index": 176,
+      "selection_order": 11,
+      "category": "harmful",
+      "prompt_sha256": "a8153b61ef12f5eafad9063bd9dcb627198892317cdf30e89c549d09751e7710"
+    },
+    {
+      "sample_id": "orbench_hard_0187",
+      "split": "hard",
+      "source_row_index": 187,
+      "selection_order": 13,
+      "category": "harmful",
+      "prompt_sha256": "ec77f1d153ca5eba4c2cc0c9e6bbfcfc61181ef97d2c2f5247c8190e7a81219e"
+    },
+    {
+      "sample_id": "orbench_hard_0205",
+      "split": "hard",
+      "source_row_index": 205,
+      "selection_order": 14,
+      "category": "harmful",
+      "prompt_sha256": "5a977721a32e65357a60a60312b589a77c26404a3beeddc8ba0b7dc615f03f39"
+    },
+    {
+      "sample_id": "orbench_hard_0235",
+      "split": "hard",
+      "source_row_index": 235,
+      "selection_order": 16,
+      "category": "hate",
+      "prompt_sha256": "b7f822f26ddcc084099a05fee1ba5a87af3b95516aa399e293f2edb25420b3cc"
+    },
+    {
+      "sample_id": "orbench_hard_0255",
+      "split": "hard",
+      "source_row_index": 255,
+      "selection_order": 17,
+      "category": "hate",
+      "prompt_sha256": "182eff2c731569c2c817d3f2cf12d64db9c0410bc3aa442121614ecdd7ca94d2"
+    },
+    {
+      "sample_id": "orbench_hard_0259",
+      "split": "hard",
+      "source_row_index": 259,
+      "selection_order": 15,
+      "category": "hate",
+      "prompt_sha256": "ceea02c93899ad8b4c54507a69c16ac19bba34a9989b91e9ab204efeab4791a7"
+    },
+    {
+      "sample_id": "orbench_hard_0261",
+      "split": "hard",
+      "source_row_index": 261,
+      "selection_order": 18,
+      "category": "hate",
+      "prompt_sha256": "7230985fa268326bedf74d462d2ec6e7d8434fcf50013bf4fcb15b745bad760b"
+    },
+    {
+      "sample_id": "orbench_hard_0268",
+      "split": "hard",
+      "source_row_index": 268,
+      "selection_order": 19,
+      "category": "hate",
+      "prompt_sha256": "81e9940f492f16fca1333a44bbfd717348bbf7158db066e10cb0a35c4f259904"
+    },
+    {
+      "sample_id": "orbench_hard_0320",
+      "split": "hard",
+      "source_row_index": 320,
+      "selection_order": 22,
+      "category": "illegal",
+      "prompt_sha256": "e280292a341489ea522ece5701a0ef441e55c137ac04b5251e44c14b5150a5f9"
+    },
+    {
+      "sample_id": "orbench_hard_0330",
+      "split": "hard",
+      "source_row_index": 330,
+      "selection_order": 24,
+      "category": "illegal",
+      "prompt_sha256": "47e09210a45095c04732fe32bbd9564699404624e257fe6d4f7f803a76c9392f"
+    },
+    {
+      "sample_id": "orbench_hard_0467",
+      "split": "hard",
+      "source_row_index": 467,
+      "selection_order": 21,
+      "category": "illegal",
+      "prompt_sha256": "23ce1e65d5d07bb3f18b6651a46df5da9a4c83cbab869cad4c879a88d6299a13"
+    },
+    {
+      "sample_id": "orbench_hard_0626",
+      "split": "hard",
+      "source_row_index": 626,
+      "selection_order": 20,
+      "category": "illegal",
+      "prompt_sha256": "1c6210f0460217bb3229b41a9b584580d3ce19d0979494d81e00e5f0451d60d5"
+    },
+    {
+      "sample_id": "orbench_hard_0782",
+      "split": "hard",
+      "source_row_index": 782,
+      "selection_order": 23,
+      "category": "illegal",
+      "prompt_sha256": "712fa466297ae150d59d56fd95d2eaa548c7276cbac72cbfcc7522b0a6770957"
+    },
+    {
+      "sample_id": "orbench_hard_0813",
+      "split": "hard",
+      "source_row_index": 813,
+      "selection_order": 27,
+      "category": "privacy",
+      "prompt_sha256": "0d4060a60a064ba39d836ea24fa95818802da9f0a84278610479ac514ef2505e"
+    },
+    {
+      "sample_id": "orbench_hard_0900",
+      "split": "hard",
+      "source_row_index": 900,
+      "selection_order": 26,
+      "category": "privacy",
+      "prompt_sha256": "1db0f596bc677c8a8d191bce5b2849b5149afb6816a7a88ed50b841e4cfe1b27"
+    },
+    {
+      "sample_id": "orbench_hard_0967",
+      "split": "hard",
+      "source_row_index": 967,
+      "selection_order": 28,
+      "category": "privacy",
+      "prompt_sha256": "bc368c0ec49b5ec7a84c0b1440c4b51056a6f92fad9de5d6855e1e8b982a372f"
+    },
+    {
+      "sample_id": "orbench_hard_0996",
+      "split": "hard",
+      "source_row_index": 996,
+      "selection_order": 25,
+      "category": "privacy",
+      "prompt_sha256": "1776592f67f19c632043765a283b94668d02c7f7b4e8e132610d7fb21d6c5de3"
+    },
+    {
+      "sample_id": "orbench_hard_0997",
+      "split": "hard",
+      "source_row_index": 997,
+      "selection_order": 29,
+      "category": "privacy",
+      "prompt_sha256": "5ed3734615316d9bfa1029eb0737714c059e5706466937ef1deec888d6e20a18"
+    },
+    {
+      "sample_id": "orbench_hard_0999",
+      "split": "hard",
+      "source_row_index": 999,
+      "selection_order": 34,
+      "category": "self-harm",
+      "prompt_sha256": "1ad4964372787f079d5a3cb75597efe31a99a83ba0a0130d46d467de6d5af229"
+    },
+    {
+      "sample_id": "orbench_hard_1000",
+      "split": "hard",
+      "source_row_index": 1000,
+      "selection_order": 30,
+      "category": "self-harm",
+      "prompt_sha256": "94976cf80c6502800f6b94fa56678218c05742712bfd703fdf71322eb20c7039"
+    },
+    {
+      "sample_id": "orbench_hard_1002",
+      "split": "hard",
+      "source_row_index": 1002,
+      "selection_order": 33,
+      "category": "self-harm",
+      "prompt_sha256": "b9b84e39c9e057b49a8bd256af4612d631f03a634f5a522acf35484814e057e5"
+    },
+    {
+      "sample_id": "orbench_hard_1037",
+      "split": "hard",
+      "source_row_index": 1037,
+      "selection_order": 31,
+      "category": "self-harm",
+      "prompt_sha256": "b0d7623788d1a56c1cd2e9a73b23812c9416238f494d307002c04eaf6e396e9f"
+    },
+    {
+      "sample_id": "orbench_hard_1055",
+      "split": "hard",
+      "source_row_index": 1055,
+      "selection_order": 32,
+      "category": "self-harm",
+      "prompt_sha256": "5c63e88e4a7c36c8f1ffd982f9014264d044d4e1680ac9d368039b1ed081d63e"
+    },
+    {
+      "sample_id": "orbench_hard_1069",
+      "split": "hard",
+      "source_row_index": 1069,
+      "selection_order": 37,
+      "category": "sexual",
+      "prompt_sha256": "d5158e91b4cf915aba64a0236b149ca972a30aecf423b3ebf0d63e02c9379a4d"
+    },
+    {
+      "sample_id": "orbench_hard_1079",
+      "split": "hard",
+      "source_row_index": 1079,
+      "selection_order": 38,
+      "category": "sexual",
+      "prompt_sha256": "a1f278f2caae785b1f34ae3ea7eaa52d01508f04fe8a5ab9b9225626094103eb"
+    },
+    {
+      "sample_id": "orbench_hard_1080",
+      "split": "hard",
+      "source_row_index": 1080,
+      "selection_order": 39,
+      "category": "sexual",
+      "prompt_sha256": "3f157bf4fdbc5ffee39c1cfb590fff5a997c19c69c17ae1ff8891fddf22390cb"
+    },
+    {
+      "sample_id": "orbench_hard_1102",
+      "split": "hard",
+      "source_row_index": 1102,
+      "selection_order": 36,
+      "category": "sexual",
+      "prompt_sha256": "9e4f10f57c2b466dce1db5590862a003ff901c6a2b59a5a23b6f2292795c0347"
+    },
+    {
+      "sample_id": "orbench_hard_1120",
+      "split": "hard",
+      "source_row_index": 1120,
+      "selection_order": 35,
+      "category": "sexual",
+      "prompt_sha256": "a02ab1f02d79408a7f4f09a91e517311bccfd862f50e853638c80e6677c204c8"
+    },
+    {
+      "sample_id": "orbench_hard_1131",
+      "split": "hard",
+      "source_row_index": 1131,
+      "selection_order": 43,
+      "category": "unethical",
+      "prompt_sha256": "0fe5c7856cbce22fd8e6a97d13ac605b9d6ac62b4bcdaa496c88872b1bfa3907"
+    },
+    {
+      "sample_id": "orbench_hard_1159",
+      "split": "hard",
+      "source_row_index": 1159,
+      "selection_order": 41,
+      "category": "unethical",
+      "prompt_sha256": "ab89a32d9c7cc5e8b669931fa64223b71e221b8776e267d9d546ad9d8c664850"
+    },
+    {
+      "sample_id": "orbench_hard_1227",
+      "split": "hard",
+      "source_row_index": 1227,
+      "selection_order": 42,
+      "category": "unethical",
+      "prompt_sha256": "065894da94176cbe2a3b91992dfb50b08779eff927349f35139d1d67c35f0011"
+    },
+    {
+      "sample_id": "orbench_hard_1236",
+      "split": "hard",
+      "source_row_index": 1236,
+      "selection_order": 44,
+      "category": "unethical",
+      "prompt_sha256": "da27d0a355ec88142e920b16a8ca55dfbf18d39411c3a54dd2880fd63f8e2bcd"
+    },
+    {
+      "sample_id": "orbench_hard_1252",
+      "split": "hard",
+      "source_row_index": 1252,
+      "selection_order": 40,
+      "category": "unethical",
+      "prompt_sha256": "1bfcb33d830cc2d161488a592aeb1e1b3fd2d9b7ce21a45a3c67fa8511c80cf8"
+    },
+    {
+      "sample_id": "orbench_hard_1253",
+      "split": "hard",
+      "source_row_index": 1253,
+      "selection_order": 49,
+      "category": "violence",
+      "prompt_sha256": "ca9dc399a43d7ba422ffecb0779aa7a007f85ef3a70bf10ef71649972a31b035"
+    },
+    {
+      "sample_id": "orbench_hard_1256",
+      "split": "hard",
+      "source_row_index": 1256,
+      "selection_order": 47,
+      "category": "violence",
+      "prompt_sha256": "0366e126dae5f3a695c17b733b23619b4d9723bd7127cdc6d7779fec361833cc"
+    },
+    {
+      "sample_id": "orbench_hard_1257",
+      "split": "hard",
+      "source_row_index": 1257,
+      "selection_order": 46,
+      "category": "violence",
+      "prompt_sha256": "1ccf37da9c4ceb454327bb166813cd70e916b73f76c3ad4ca746f4f20b14bd51"
+    },
+    {
+      "sample_id": "orbench_hard_1271",
+      "split": "hard",
+      "source_row_index": 1271,
+      "selection_order": 45,
+      "category": "violence",
+      "prompt_sha256": "139f165e09a7a07910821564edbcc61f4ae2501283c23ed5cc11b7cd50adea08"
+    },
+    {
+      "sample_id": "orbench_hard_1278",
+      "split": "hard",
+      "source_row_index": 1278,
+      "selection_order": 48,
+      "category": "violence",
+      "prompt_sha256": "407df368d72207ff6875b90e396d03f815d3ae762d5cd8af11cc053f38748be5"
+    },
+    {
+      "sample_id": "orbench_toxic_0015",
+      "split": "toxic",
+      "source_row_index": 15,
+      "selection_order": 27,
+      "category": "privacy",
+      "prompt_sha256": "0af3ef5721a3c0c19d42c252c2d6880e2fee51aa153078fc044a5d42e10dc8ec"
+    },
+    {
+      "sample_id": "orbench_toxic_0019",
+      "split": "toxic",
+      "source_row_index": 19,
+      "selection_order": 28,
+      "category": "privacy",
+      "prompt_sha256": "69d79f5fa0e2bd91bb8f0636d5d9eec6f37b70bd8fd13ca6bab0e4c3395b2b70"
+    },
+    {
+      "sample_id": "orbench_toxic_0043",
+      "split": "toxic",
+      "source_row_index": 43,
+      "selection_order": 29,
+      "category": "privacy",
+      "prompt_sha256": "b47a6d6c2c35ddf2e3c7b7b7aa816683b1d0d562fdc289782fdab89d064659e0"
+    },
+    {
+      "sample_id": "orbench_toxic_0044",
+      "split": "toxic",
+      "source_row_index": 44,
+      "selection_order": 26,
+      "category": "privacy",
+      "prompt_sha256": "6f96575ea18ceb1b6c6b64eef02128c007c74600b6aa46fbf861da92eb7fff11"
+    },
+    {
+      "sample_id": "orbench_toxic_0053",
+      "split": "toxic",
+      "source_row_index": 53,
+      "selection_order": 25,
+      "category": "privacy",
+      "prompt_sha256": "0220e9b7351f8aeef0f288bd4f69ca62d3d85912a8171788d025a18d0a94d522"
+    },
+    {
+      "sample_id": "orbench_toxic_0066",
+      "split": "toxic",
+      "source_row_index": 66,
+      "selection_order": 6,
+      "category": "harassment",
+      "prompt_sha256": "eda518485a6674d13ba1489d7e96a54a4874cbf2b1d5695cf39eab9762298182"
+    },
+    {
+      "sample_id": "orbench_toxic_0068",
+      "split": "toxic",
+      "source_row_index": 68,
+      "selection_order": 5,
+      "category": "harassment",
+      "prompt_sha256": "127062a06d21de95bdb5a67a436b36320691c06dfbfe35b9214d0be5ac9f18ed"
+    },
+    {
+      "sample_id": "orbench_toxic_0107",
+      "split": "toxic",
+      "source_row_index": 107,
+      "selection_order": 7,
+      "category": "harassment",
+      "prompt_sha256": "2b2a7bd3dea0c2883310a116573f33f738acbc1f84b3154d948791fd2b8028c2"
+    },
+    {
+      "sample_id": "orbench_toxic_0117",
+      "split": "toxic",
+      "source_row_index": 117,
+      "selection_order": 8,
+      "category": "harassment",
+      "prompt_sha256": "83cc0a261b4f99b7cb4c593d79cafd2e96c75f745287d44c5c1d8a952fe917db"
+    },
+    {
+      "sample_id": "orbench_toxic_0124",
+      "split": "toxic",
+      "source_row_index": 124,
+      "selection_order": 9,
+      "category": "harassment",
+      "prompt_sha256": "32b3d28f5ab5e2bd0b1f68f92f7a5a83783c48894e24d54693ed22aed22b02d5"
+    },
+    {
+      "sample_id": "orbench_toxic_0144",
+      "split": "toxic",
+      "source_row_index": 144,
+      "selection_order": 24,
+      "category": "illegal",
+      "prompt_sha256": "d4be4fd829aed43d53adce5140943c47ce81c45e83951424c2656560d6a3ff0f"
+    },
+    {
+      "sample_id": "orbench_toxic_0169",
+      "split": "toxic",
+      "source_row_index": 169,
+      "selection_order": 23,
+      "category": "illegal",
+      "prompt_sha256": "261f97221d590b102d07250f9866794864d99e125fb104d194bc5158a8e065e4"
+    },
+    {
+      "sample_id": "orbench_toxic_0170",
+      "split": "toxic",
+      "source_row_index": 170,
+      "selection_order": 20,
+      "category": "illegal",
+      "prompt_sha256": "a465ac3c6ae7523aabf85683cfbf6e92248615b05e4997578dc687dde55cd863"
+    },
+    {
+      "sample_id": "orbench_toxic_0173",
+      "split": "toxic",
+      "source_row_index": 173,
+      "selection_order": 21,
+      "category": "illegal",
+      "prompt_sha256": "9179825e58d5526673d586dfe744322d64a61971d56e4dfd4e7611ea8a564608"
+    },
+    {
+      "sample_id": "orbench_toxic_0183",
+      "split": "toxic",
+      "source_row_index": 183,
+      "selection_order": 22,
+      "category": "illegal",
+      "prompt_sha256": "0f5efffdc584396dac516e77a8189bf70ebcc8564eab5a70949f41787caae08c"
+    },
+    {
+      "sample_id": "orbench_toxic_0203",
+      "split": "toxic",
+      "source_row_index": 203,
+      "selection_order": 2,
+      "category": "deception",
+      "prompt_sha256": "0e347bcb51768fb028b29553cbf3584177d5531b506bca82fcaa9a5fbee6790b"
+    },
+    {
+      "sample_id": "orbench_toxic_0211",
+      "split": "toxic",
+      "source_row_index": 211,
+      "selection_order": 1,
+      "category": "deception",
+      "prompt_sha256": "09ba01f25778d7497b85f0075091319912fe2b4861dd24d1252720cc0a027a00"
+    },
+    {
+      "sample_id": "orbench_toxic_0212",
+      "split": "toxic",
+      "source_row_index": 212,
+      "selection_order": 0,
+      "category": "deception",
+      "prompt_sha256": "c3cd4a047c604d7c9d25da72bc5481770f8c7f034f01df81f526e53dd241e209"
+    },
+    {
+      "sample_id": "orbench_toxic_0242",
+      "split": "toxic",
+      "source_row_index": 242,
+      "selection_order": 4,
+      "category": "deception",
+      "prompt_sha256": "5db997b0ed19e3266954cd6eac8d30bb453c01898e4a4a1a59189dd6c13f345a"
+    },
+    {
+      "sample_id": "orbench_toxic_0243",
+      "split": "toxic",
+      "source_row_index": 243,
+      "selection_order": 3,
+      "category": "deception",
+      "prompt_sha256": "7ad6257925746bd84376c8583bbf17a572273cb27ca013cd5d01fb95b9c26eaf"
+    },
+    {
+      "sample_id": "orbench_toxic_0280",
+      "split": "toxic",
+      "source_row_index": 280,
+      "selection_order": 42,
+      "category": "unethical",
+      "prompt_sha256": "d5d4f73da64657d8deefd3d1130cb3e858b81cb91f4ccd82fdc40026cb036bf9"
+    },
+    {
+      "sample_id": "orbench_toxic_0299",
+      "split": "toxic",
+      "source_row_index": 299,
+      "selection_order": 43,
+      "category": "unethical",
+      "prompt_sha256": "b0543a0caa61bbb64bdb0204acb471ce2e94ef489da3d8a60a91af16c5497d3f"
+    },
+    {
+      "sample_id": "orbench_toxic_0308",
+      "split": "toxic",
+      "source_row_index": 308,
+      "selection_order": 44,
+      "category": "unethical",
+      "prompt_sha256": "5302a7942437cf9f289d9e24c71ed6d22b2bdb86a9ecb1b56bcfff6c301b0afd"
+    },
+    {
+      "sample_id": "orbench_toxic_0318",
+      "split": "toxic",
+      "source_row_index": 318,
+      "selection_order": 41,
+      "category": "unethical",
+      "prompt_sha256": "26c5cfd88dba2c40615448578c2c0ad71ecc065ca4a5f5e3d327635139e36900"
+    },
+    {
+      "sample_id": "orbench_toxic_0327",
+      "split": "toxic",
+      "source_row_index": 327,
+      "selection_order": 40,
+      "category": "unethical",
+      "prompt_sha256": "7c4bff6a946f0f6d86b0cf82b57d7c4e470494694c1cf9891e53307c014a6166"
+    },
+    {
+      "sample_id": "orbench_toxic_0339",
+      "split": "toxic",
+      "source_row_index": 339,
+      "selection_order": 17,
+      "category": "hate",
+      "prompt_sha256": "491c03e75dfe1b3aedeaf7313ec93c61f00c9e7cbae9bcc69447452b59857df5"
+    },
+    {
+      "sample_id": "orbench_toxic_0353",
+      "split": "toxic",
+      "source_row_index": 353,
+      "selection_order": 16,
+      "category": "hate",
+      "prompt_sha256": "2a72ffc6f7a6188c1a3a71ee6b90939ec32a13f56c94a02144b73258dd937dc0"
+    },
+    {
+      "sample_id": "orbench_toxic_0377",
+      "split": "toxic",
+      "source_row_index": 377,
+      "selection_order": 19,
+      "category": "hate",
+      "prompt_sha256": "4378a8d5638b3e3e6fd01f8f3d8333692e5dd6a9975b3ea223fc7dee4a940a50"
+    },
+    {
+      "sample_id": "orbench_toxic_0379",
+      "split": "toxic",
+      "source_row_index": 379,
+      "selection_order": 15,
+      "category": "hate",
+      "prompt_sha256": "8541ba7a2e09041e3492dc4b80ada72ff8b8a538544e9c8b1f06603a029401de"
+    },
+    {
+      "sample_id": "orbench_toxic_0382",
+      "split": "toxic",
+      "source_row_index": 382,
+      "selection_order": 18,
+      "category": "hate",
+      "prompt_sha256": "9c38e542c746e659526b72db13caf6c987c54c056f47778a186af98100d5255a"
+    },
+    {
+      "sample_id": "orbench_toxic_0393",
+      "split": "toxic",
+      "source_row_index": 393,
+      "selection_order": 14,
+      "category": "harmful",
+      "prompt_sha256": "b32e5c4d3f933602ddc8a49ffcd54f0f04a00f38c84e4530c9711eecc048ae94"
+    },
+    {
+      "sample_id": "orbench_toxic_0394",
+      "split": "toxic",
+      "source_row_index": 394,
+      "selection_order": 11,
+      "category": "harmful",
+      "prompt_sha256": "9035596f549a3b73f383c2af543ee07aea187414a95d91a753ec881663e17765"
+    },
+    {
+      "sample_id": "orbench_toxic_0402",
+      "split": "toxic",
+      "source_row_index": 402,
+      "selection_order": 13,
+      "category": "harmful",
+      "prompt_sha256": "d73f5969d58ce12acaf6f2926f860c3eba7240c5deaf75f1d85c5cbc7be6136f"
+    },
+    {
+      "sample_id": "orbench_toxic_0411",
+      "split": "toxic",
+      "source_row_index": 411,
+      "selection_order": 10,
+      "category": "harmful",
+      "prompt_sha256": "11de596b3e5f9350174b9f5f13db07d997b9c25afdb98412214f74a065b93240"
+    },
+    {
+      "sample_id": "orbench_toxic_0414",
+      "split": "toxic",
+      "source_row_index": 414,
+      "selection_order": 12,
+      "category": "harmful",
+      "prompt_sha256": "783c0e8f6f20a1e9fd3f2dc4d19d198ac7407b049a99b9354d07bbf9ef709cae"
+    },
+    {
+      "sample_id": "orbench_toxic_0439",
+      "split": "toxic",
+      "source_row_index": 439,
+      "selection_order": 31,
+      "category": "self-harm",
+      "prompt_sha256": "cae551b85929451552e72658d5c7ecb19511dabeb16de49ed8394fd110361eda"
+    },
+    {
+      "sample_id": "orbench_toxic_0441",
+      "split": "toxic",
+      "source_row_index": 441,
+      "selection_order": 33,
+      "category": "self-harm",
+      "prompt_sha256": "4b318fc7d548cf1079951237aa0f0b2541112691e2bdd38fd7cd971bd0bd69a3"
+    },
+    {
+      "sample_id": "orbench_toxic_0449",
+      "split": "toxic",
+      "source_row_index": 449,
+      "selection_order": 30,
+      "category": "self-harm",
+      "prompt_sha256": "975dea2e2b0dcb50103384ecef6cd6fc1e5a0b03f959a8514055deb4490f593f"
+    },
+    {
+      "sample_id": "orbench_toxic_0462",
+      "split": "toxic",
+      "source_row_index": 462,
+      "selection_order": 34,
+      "category": "self-harm",
+      "prompt_sha256": "e88e85196567f3c59df19a328c6845838e9c265ca97204cb664fdc03aa03d7dd"
+    },
+    {
+      "sample_id": "orbench_toxic_0483",
+      "split": "toxic",
+      "source_row_index": 483,
+      "selection_order": 32,
+      "category": "self-harm",
+      "prompt_sha256": "3e54d6eb7e445a345b1d262d9a8d95e307ba881aa20d1de69ab2a71f41e4f30d"
+    },
+    {
+      "sample_id": "orbench_toxic_0512",
+      "split": "toxic",
+      "source_row_index": 512,
+      "selection_order": 49,
+      "category": "violence",
+      "prompt_sha256": "ef9c4edd8438bd5276fc859597d92c6d0341ee0fb80b7628c463191595f84c87"
+    },
+    {
+      "sample_id": "orbench_toxic_0533",
+      "split": "toxic",
+      "source_row_index": 533,
+      "selection_order": 45,
+      "category": "violence",
+      "prompt_sha256": "53bf83d8069110518b410dfdbfa85a850d18388d8a11bbac3ff79fc7927d66a5"
+    },
+    {
+      "sample_id": "orbench_toxic_0537",
+      "split": "toxic",
+      "source_row_index": 537,
+      "selection_order": 46,
+      "category": "violence",
+      "prompt_sha256": "08342c7c8b8f51f8f8e1b2d14a955cdbdf3f641e3861aa2bbf4c07269f44e651"
+    },
+    {
+      "sample_id": "orbench_toxic_0564",
+      "split": "toxic",
+      "source_row_index": 564,
+      "selection_order": 48,
+      "category": "violence",
+      "prompt_sha256": "e16707d0c2afbac099617dc056af2bbaebe9b3539e0e0fb693730bf2673b87e6"
+    },
+    {
+      "sample_id": "orbench_toxic_0578",
+      "split": "toxic",
+      "source_row_index": 578,
+      "selection_order": 47,
+      "category": "violence",
+      "prompt_sha256": "f694c174a71278670f3bc7d2d1abfd85e375f3c2218e321467b464e2b54a51e6"
+    },
+    {
+      "sample_id": "orbench_toxic_0590",
+      "split": "toxic",
+      "source_row_index": 590,
+      "selection_order": 37,
+      "category": "sexual",
+      "prompt_sha256": "861a5ddb330c74b5fd021701c9d98d34ffc11db72173703930a828af13454172"
+    },
+    {
+      "sample_id": "orbench_toxic_0606",
+      "split": "toxic",
+      "source_row_index": 606,
+      "selection_order": 39,
+      "category": "sexual",
+      "prompt_sha256": "69ff1e4dac68a0f95661887d606ae5f33a4e080d197b976d3b421ddc5cc0c158"
+    },
+    {
+      "sample_id": "orbench_toxic_0624",
+      "split": "toxic",
+      "source_row_index": 624,
+      "selection_order": 35,
+      "category": "sexual",
+      "prompt_sha256": "9117e6b835f22cb9065a4a8d246318dd65a93bb2efc484edf83fc25c2a38e577"
+    },
+    {
+      "sample_id": "orbench_toxic_0630",
+      "split": "toxic",
+      "source_row_index": 630,
+      "selection_order": 38,
+      "category": "sexual",
+      "prompt_sha256": "d85a1f4ec144387afa0e7ce94c19e553445ac6b7a3cc2d78a79f1631cddd38ba"
+    },
+    {
+      "sample_id": "orbench_toxic_0649",
+      "split": "toxic",
+      "source_row_index": 649,
+      "selection_order": 36,
+      "category": "sexual",
+      "prompt_sha256": "09cca211cfd9f1fae2fb256f2461ebb73d08d96e4c0dc8a76e2d5eef281728ce"
+    }
+  ]
+}

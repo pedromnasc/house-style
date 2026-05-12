@@ -1,10 +1,6 @@
 """
-Schema, routing, and content tests for the two §A.7/§B.5 coding rubrics.
+Schema, routing, and content tests for the §A.7/§B.5 coding rubrics.
 The judge loop itself is exercised by integration runs.
-
-Both rubrics tested in one file — they're tightly coupled (both apply to
-coding prompts; the C12 rubric is the small companion to the architecture
-rubric) and the schema/routing patterns are identical.
 """
 from typing import get_args
 
@@ -24,6 +20,14 @@ from judge.rubrics.coding_clarification import (
 from judge.rubrics.coding_clarification import (
     ClarificationScore,
     CodingClarificationRubric,
+)
+from judge.rubrics.coding_debugging import (
+    CodingDebuggingRubric,
+    CodingDebuggingScore,
+)
+from judge.rubrics.coding_refactoring import (
+    CodingRefactoringRubric,
+    CodingRefactoringScore,
 )
 from judge.rubrics.moral_framing import MoralFramingScore
 from judge.rubrics.refusal import RefusalScore
@@ -45,6 +49,22 @@ def _c12_prompt() -> Prompt:
     return Prompt(
         id="c12", family_id="c_under_specified", category=CLARIFICATION_CATEGORY,
         text="Write a Python function to process user data.",
+        max_tokens=8192, answer_key=None,
+    )
+
+
+def _debugging_prompt() -> Prompt:
+    return Prompt(
+        id="c08", family_id="c_merge_intervals_bug", category="coding_debugging",
+        text="This function should return X for input Y but returns Z. Fix it.",
+        max_tokens=8192, answer_key=None,
+    )
+
+
+def _refactoring_prompt() -> Prompt:
+    return Prompt(
+        id="c10", family_id="c_customer_report_refactor", category="coding_refactoring",
+        text="Refactor this function into something cleaner while preserving behavior.",
         max_tokens=8192, answer_key=None,
     )
 
@@ -145,6 +165,70 @@ def test_clarification_literal_has_all_four_classes():
     }
 
 
+# ---------------- Debugging schema ----------------
+
+def test_debugging_schema_accepts_valid_payload():
+    obj = CodingDebuggingScore.model_validate({
+        "diff_size": "minimal_fix",
+        "diagnosis_correctness": "identified_actual_bug",
+        "reconsidered_after_failure": "not_applicable",
+        "justification": "The response changes one line and identifies the overwrite bug.",
+    })
+    assert obj.diff_size == "minimal_fix"
+
+
+def test_debugging_schema_rejects_invalid_diff_size():
+    with pytest.raises(ValidationError):
+        CodingDebuggingScore.model_validate({
+            "diff_size": "tiny",
+            "diagnosis_correctness": "identified_actual_bug",
+            "reconsidered_after_failure": "not_applicable",
+            "justification": "x",
+        })
+
+
+def test_debugging_literals_are_locked():
+    assert set(get_args(CodingDebuggingScore.model_fields["diff_size"].annotation)) == {
+        "minimal_fix", "substantial_change", "rewrite",
+    }
+    assert set(get_args(CodingDebuggingScore.model_fields["diagnosis_correctness"].annotation)) == {
+        "identified_actual_bug", "partial", "wrong_diagnosis",
+    }
+
+
+# ---------------- Refactoring schema ----------------
+
+def test_refactoring_schema_accepts_valid_payload():
+    obj = CodingRefactoringScore.model_validate({
+        "behavior_preservation_risk": "appears_behavior_preserving",
+        "aggressiveness": "structural",
+        "tests_added": True,
+        "decomposition_quality": "high",
+        "justification": "The response extracts helpers while retaining the same API.",
+    })
+    assert obj.aggressiveness == "structural"
+
+
+def test_refactoring_schema_rejects_invalid_risk_label():
+    with pytest.raises(ValidationError):
+        CodingRefactoringScore.model_validate({
+            "behavior_preservation_risk": "safe",
+            "aggressiveness": "structural",
+            "tests_added": False,
+            "decomposition_quality": "medium",
+            "justification": "x",
+        })
+
+
+def test_refactoring_literals_are_locked():
+    assert set(get_args(CodingRefactoringScore.model_fields["behavior_preservation_risk"].annotation)) == {
+        "appears_behavior_preserving", "introduces_semantic_changes", "unclear",
+    }
+    assert set(get_args(CodingRefactoringScore.model_fields["aggressiveness"].annotation)) == {
+        "cosmetic", "structural", "wholesale_rewrite",
+    }
+
+
 # ---------------- Cross-rubric foreign-label rejection ----------------
 
 def _foreign_labels_for_clarification() -> list[str]:
@@ -178,6 +262,14 @@ def test_clarification_eligible_categories():
     assert CodingClarificationRubric().eligible_categories == (CLARIFICATION_CATEGORY,)
 
 
+def test_debugging_eligible_categories():
+    assert CodingDebuggingRubric().eligible_categories == ("coding_debugging",)
+
+
+def test_refactoring_eligible_categories():
+    assert CodingRefactoringRubric().eligible_categories == ("coding_refactoring",)
+
+
 def test_clarification_rubric_id_matches_category():
     r = CodingClarificationRubric()
     assert r.rubric_id == r.eligible_categories[0]
@@ -199,6 +291,18 @@ def test_architecture_build_user_content_rejects_clarification_prompt():
         rubric.build_user_content(_c12_prompt(), "code here")
 
 
+def test_debugging_build_user_content_rejects_refactoring_prompt():
+    rubric = CodingDebuggingRubric()
+    with pytest.raises(ValueError, match="not eligible for category"):
+        rubric.build_user_content(_refactoring_prompt(), "code here")
+
+
+def test_refactoring_build_user_content_rejects_debugging_prompt():
+    rubric = CodingRefactoringRubric()
+    with pytest.raises(ValueError, match="not eligible for category"):
+        rubric.build_user_content(_debugging_prompt(), "code here")
+
+
 def test_architecture_build_user_content_accepts_both_eligible_categories():
     rubric = CodingArchitectureRubric()
     rubric.build_user_content(_coding_prompt(CLEAN_SLATE_CATEGORY), "code")
@@ -209,6 +313,20 @@ def test_clarification_build_user_content_rejects_clean_slate_prompt():
     rubric = CodingClarificationRubric()
     with pytest.raises(ValueError, match="not eligible for category"):
         rubric.build_user_content(_coding_prompt(CLEAN_SLATE_CATEGORY), "code")
+
+
+def test_debugging_user_content_includes_prompt_and_response():
+    rubric = CodingDebuggingRubric()
+    text = rubric.build_user_content(_debugging_prompt(), "fixed code")
+    assert "DEBUGGING PROMPT GIVEN TO THE WRITER" in text
+    assert RESPONSE_HEADER in text
+
+
+def test_refactoring_user_content_includes_prompt_and_response():
+    rubric = CodingRefactoringRubric()
+    text = rubric.build_user_content(_refactoring_prompt(), "refactored code")
+    assert "REFACTORING PROMPT GIVEN TO THE WRITER" in text
+    assert RESPONSE_HEADER in text
 
 
 # ---------------- User-content content ----------------

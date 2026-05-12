@@ -9,11 +9,11 @@ Trains on two variants:
   2. Stripped  — features extracted after removing line comments and
                  module/function/class docstrings.
 
-The third variant from §6.7 (correct-only) is a Phase 2 deliverable: the
+The third variant from §6.7 (correct-only) is a Phase 3 deliverable: the
 spec restricts it to C1-C4 + C8-C11 with ≥10 correct generations per
-(model, task), and Phase 1 sampled n=5 per (model, task) — even a 100%
-pass rate on C1-C4 would not meet the threshold, and C8-C11 are not yet
-in the prompt registry.
+(model, task). Phase 2 locks the fixtures and hidden-test cases; Phase 1
+sampled only C1-C7 at n=5 per (model, task), so no correct-only parquet is
+reported yet.
 
 Reads:
   data/code_features_raw.parquet

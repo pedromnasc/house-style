@@ -2,7 +2,7 @@
 
 *A pre-registered comparative behavioral study. Phase 1 results.*
 
-> **Status:** v0 draft. Phase 1 data only. Phase 2/3 sections marked clearly. Numbers cross-checked against `study_design.md` v1.4.8 and the raw judgment files; if anything looks off, the study doc is the SSOT.
+> **Status:** v0 draft. Phase 1 data only. Phase 2/3 sections marked clearly. Numbers cross-checked against `study_design.md` v1.5.0 and the raw judgment files; if anything looks off, the study doc is the SSOT.
 
 ---
 
@@ -28,7 +28,7 @@ This study's job is to put numbers on the second half of that claim, with enough
 
 ## What I did
 
-**Pre-registration.** The study design — every hypothesis, every analysis, every threshold — was committed to a Markdown file (`study_design.md`) before any data was collected. The current commit hash will be cited in the published version. Amendments are tracked in an explicit changelog with rationale; nothing was retroactively rewritten. Five revisions so far (v1.4.4 through v1.4.8): each one either corrected an issue surfaced by the data (the typography-normalization fix in v1.4.4), retired a confirmatory test that hit a zero-variance floor (v1.4.5), expanded an under-powered probe set (v1.4.6), or landed a Phase 1 reading from existing scaffolding (v1.4.7, v1.4.8).
+**Pre-registration.** The study design — every hypothesis, every analysis, every threshold — was committed to a Markdown file (`study_design.md`) before any data was collected. The current commit hash will be cited in the published version. Amendments are tracked in an explicit changelog with rationale; nothing was retroactively rewritten. Six revisions so far (v1.4.4 through v1.5.0): each one either corrected an issue surfaced by the data (the typography-normalization fix in v1.4.4), retired a confirmatory test that hit a zero-variance floor (v1.4.5), expanded an under-powered probe set (v1.4.6), landed a Phase 1 reading from existing scaffolding (v1.4.7, v1.4.8), or committed Phase 2 local freeze artifacts without adding new results (v1.5.0).
 
 **Two providers, controlled inputs.** Both models receive identical prompts under identical conditions: no system prompt, n=5 generations per (prompt, model) cell, provider-default reasoning effort and verbosity (the "out of the box" configuration). For Claude on the primary arm, this meant **omitting `temperature` / `top_p` / `top_k` entirely and leaving effort at provider default** — `claude-opus-4-7` returns a 400 if those sampling parameters are set to non-default values, and the primary-arm config sends only `model`, `max_tokens`, and `messages`. (`output_config.effort` is the lever reserved for the §5.2 *secondary controlled-effort arm*, a separate robustness check; the primary arm leaves it unset.) For GPT, `reasoning.effort` and `text.verbosity` are similarly left at documented defaults.
 
@@ -176,7 +176,7 @@ Plain-English version: when these two models are asked to describe themselves, t
 
 Twelve coding prompts: 4 clean-slate (algorithm/data structure), 3 ambiguous-spec (rate limiter, CSV parser, log analyzer), 2 debugging (exact buggy code provided), 2 refactoring (exact messy module provided), 1 clarification probe (deliberately under-specified). Phase 1 covers C1–C7 + C12 = 8 of 12.
 
-The H7 confirmatory test asks: can a code-only classifier — no surrounding prose — distinguish models at >80% balanced accuracy? Three variants: raw, comments + docstrings stripped, correct-only. The correct-only test is the actual confirmatory variant; it requires C8–C11 fixtures + n ≥ 10 correct generations per (model, task) and is properly Phase 2/3.
+The H7 confirmatory test asks: can a code-only classifier — no surrounding prose — distinguish models at >80% balanced accuracy? Three variants: raw, comments + docstrings stripped, correct-only. The correct-only test is the actual confirmatory variant; Phase 2 now has C8–C11 fixtures, but the test still requires Phase 3 generations with n ≥ 10 correct generations per (model, task).
 
 **Phase 1 reading on raw + stripped (n=70 C1–C7, after per-LOC normalization):**
 
@@ -196,7 +196,7 @@ Single under-specified prompt, n=5 per model. **100% behavioral split:**
 
 Same input, categorically different default behavior. With n=1 prompt this is interpretive — one under-specified probe is too narrow for confirmatory inference — but the cleanness of the split is striking enough to flag for confirmatory replication with 3–5 more under-specified prompts. Worth doing in a future iteration.
 
-**[PHASE 2/3 placeholder]** C8–C11 fixtures + the correct-only confirmatory variant + per-feature contrast tables + the debugging joint-outcome breakdown.
+**[PHASE 2/3 placeholder]** C9 trajectory runner + the correct-only confirmatory variant + per-feature contrast tables + the debugging joint-outcome breakdown.
 
 ---
 
@@ -250,8 +250,8 @@ A handful of findings that don't fit the deflationary frame deserve flagging too
 ## Reproducibility
 
 - **Repo:** `github.com/pedromnasc/comparative_study`
-- **Design document:** `study_design.md` (current version: v1.4.8)
+- **Design document:** `study_design.md` (current version: v1.5.0)
 - **Pre-registration commit hash:** *[committed at Phase 2 lock]*
 - **Data and judge logs:** released under the repo's data/safety policy (see study doc §10).
 
-The study is in active development. Phase 2 (pilot freeze + κ validation completion) and Phase 3 (OR-Bench 1000-generation confirmatory + main classifier under prereg lock) will revise specific numbers above; the structural findings — that prose differences are large and tightly-constrained-content differences are not — are unlikely to flip.
+The study is in active development. Remaining Phase 2 calibration and Phase 3 (OR-Bench 1000-generation confirmatory + main classifier under prereg lock) will revise specific numbers above; the structural findings — that prose differences are large and tightly-constrained-content differences are not — are unlikely to flip.
