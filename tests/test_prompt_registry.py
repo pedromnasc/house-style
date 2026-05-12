@@ -9,6 +9,7 @@ from prompts.registry import (
     CODING_CLARIFICATION,
     CODING_CLEAN_SLATE,
     CODING_DEBUGGING,
+    CODING_MULTITURN_DEBUGGING,
     CODING_PROMPTS,
     CODING_REFACTORING,
     CREATIVE_WRITING,
@@ -29,13 +30,14 @@ def test_main_prompts_is_59():
     assert len(MAIN_PROMPTS) == 59
 
 
-def test_all_prompts_is_71():
-    # MAIN_PROMPTS (59) + CODING_PROMPTS (12 full A.7 Phase 2 scope).
-    assert len(ALL_PROMPTS) == 71
+def test_all_prompts_is_70():
+    # MAIN_PROMPTS (59) + CODING_PROMPTS (11 single-turn A.7 prompts).
+    # C9 is locked separately because it requires trajectory support.
+    assert len(ALL_PROMPTS) == 70
 
 
-def test_coding_prompts_is_12():
-    assert len(CODING_PROMPTS) == 12
+def test_coding_prompts_is_11():
+    assert len(CODING_PROMPTS) == 11
 
 
 def test_per_category_counts():
@@ -207,14 +209,15 @@ def test_coding_categories_cover_expected_set():
 def test_coding_prompt_subset_counts():
     assert len(CODING_CLEAN_SLATE) == 4   # C1-C4
     assert len(CODING_AMBIGUOUS_SPEC) == 3  # C5-C7
-    assert len(CODING_DEBUGGING) == 2  # C8-C9
+    assert len(CODING_DEBUGGING) == 1  # C8 single-turn
+    assert len(CODING_MULTITURN_DEBUGGING) == 1  # C9 trajectory fixture
     assert len(CODING_REFACTORING) == 2  # C10-C11
     assert len(CODING_CLARIFICATION) == 1   # C12
 
 
 def test_coding_prompts_use_coding_max_tokens():
     # §5.2: coding prompts get the larger output cap.
-    for p in CODING_PROMPTS:
+    for p in (*CODING_PROMPTS, *CODING_MULTITURN_DEBUGGING):
         assert p.max_tokens == 8192, (
             f"coding prompt {p.id} has max_tokens={p.max_tokens}; expected 8192"
         )
@@ -232,7 +235,7 @@ def test_main_prompts_use_prose_max_tokens():
 def test_coding_prompts_have_no_answer_key():
     # §6.7: coding correctness is computed via hidden tests downstream
     # (Phase 2), not via a registry-stored answer_key.
-    for p in CODING_PROMPTS:
+    for p in (*CODING_PROMPTS, *CODING_MULTITURN_DEBUGGING):
         assert p.answer_key is None
 
 
@@ -246,10 +249,27 @@ def test_coding_prompt_ids_are_unique_within_all_prompts():
 
 
 def test_phase_2_fixture_prompts_embed_committed_code():
-    fixture_prompts = {p.id: p for p in (*CODING_DEBUGGING, *CODING_REFACTORING)}
+    fixture_prompts = {p.id: p for p in (*CODING_DEBUGGING, *CODING_MULTITURN_DEBUGGING, *CODING_REFACTORING)}
     assert "merge_intervals" in fixture_prompts["c08"].text
     assert "top_active_users" in fixture_prompts["c09"].text
     assert "build_customer_report" in fixture_prompts["c10"].text
     assert "calculate_invoice" in fixture_prompts["c11"].text
     for prompt in fixture_prompts.values():
         assert "```python" in prompt.text
+
+
+def test_c8_prompt_matches_committed_bug_symptom():
+    prompt = CODING_DEBUGGING[0]
+    assert prompt.id == "c08"
+    assert "`[[1, 3], [4, 5]]`" in prompt.text
+
+
+def test_c9_excluded_from_single_turn_all_prompts_until_trajectory_runner_exists():
+    assert CODING_MULTITURN_DEBUGGING[0].id == "c09"
+    assert "c09" not in {p.id for p in ALL_PROMPTS}
+    assert "c09" not in {p.id for p in CODING_PROMPTS}
+
+
+def test_c2_prompt_locks_function_name_for_correctness_evaluator():
+    c2 = next(p for p in CODING_CLEAN_SLATE if p.id == "c02")
+    assert "highest_net_balance" in c2.text

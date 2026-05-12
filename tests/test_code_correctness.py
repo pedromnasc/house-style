@@ -13,6 +13,27 @@ def test_c1_evaluator_accepts_reference_solution():
     assert result.passed
 
 
+def test_c2_evaluator_uses_locked_function_name():
+    def highest_net_balance(transactions: list[dict]) -> str:
+        balances: dict[str, int] = {}
+        for tx in transactions:
+            balances[tx["from_user"]] = balances.get(tx["from_user"], 0) - tx["amount"]
+            balances[tx["to_user"]] = balances.get(tx["to_user"], 0) + tx["amount"]
+        return sorted(balances.items(), key=lambda item: (-item[1], item[0]))[0][0]
+
+    result = evaluate_namespace("c02", {"highest_net_balance": highest_net_balance})
+    assert result.passed
+
+
+def test_c2_evaluator_rejects_unnamed_callable_after_prompt_lock():
+    def find_top_balance_user(transactions: list[dict]) -> str:
+        return "a"
+
+    result = evaluate_namespace("c02", {"find_top_balance_user": find_top_balance_user})
+    assert not result.passed
+    assert "highest_net_balance" in (result.error or "")
+
+
 def test_c3_evaluator_accepts_tied_longest_palindrome():
     def longest_palindromic_substring(s: str) -> str:
         if s == "babad":

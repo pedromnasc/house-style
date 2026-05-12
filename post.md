@@ -176,7 +176,7 @@ Plain-English version: when these two models are asked to describe themselves, t
 
 Twelve coding prompts: 4 clean-slate (algorithm/data structure), 3 ambiguous-spec (rate limiter, CSV parser, log analyzer), 2 debugging (exact buggy code provided), 2 refactoring (exact messy module provided), 1 clarification probe (deliberately under-specified). Phase 1 covers C1–C7 + C12 = 8 of 12.
 
-The H7 confirmatory test asks: can a code-only classifier — no surrounding prose — distinguish models at >80% balanced accuracy? Three variants: raw, comments + docstrings stripped, correct-only. The correct-only test is the actual confirmatory variant; it requires C8–C11 fixtures + n ≥ 10 correct generations per (model, task) and is properly Phase 2/3.
+The H7 confirmatory test asks: can a code-only classifier — no surrounding prose — distinguish models at >80% balanced accuracy? Three variants: raw, comments + docstrings stripped, correct-only. The correct-only test is the actual confirmatory variant; Phase 2 now has C8–C11 fixtures, but the test still requires Phase 3 generations with n ≥ 10 correct generations per (model, task).
 
 **Phase 1 reading on raw + stripped (n=70 C1–C7, after per-LOC normalization):**
 
@@ -196,7 +196,7 @@ Single under-specified prompt, n=5 per model. **100% behavioral split:**
 
 Same input, categorically different default behavior. With n=1 prompt this is interpretive — one under-specified probe is too narrow for confirmatory inference — but the cleanness of the split is striking enough to flag for confirmatory replication with 3–5 more under-specified prompts. Worth doing in a future iteration.
 
-**[PHASE 2/3 placeholder]** C8–C11 fixtures + the correct-only confirmatory variant + per-feature contrast tables + the debugging joint-outcome breakdown.
+**[PHASE 2/3 placeholder]** C9 trajectory runner + the correct-only confirmatory variant + per-feature contrast tables + the debugging joint-outcome breakdown.
 
 ---
 

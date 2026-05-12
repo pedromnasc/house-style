@@ -22,9 +22,36 @@ def _read_rows(path: Path) -> list[dict]:
     return rows
 
 
+def _category_allocations(rows_by_category: dict[str, list[dict]], n: int) -> dict[str, int]:
+    categories = sorted(rows_by_category)
+    if n < len(categories):
+        raise ValueError(f"cannot stratify {n} samples across {len(categories)} categories")
+    base = n // len(categories)
+    remainder = n % len(categories)
+    allocations = {
+        category: base + (1 if i < remainder else 0)
+        for i, category in enumerate(categories)
+    }
+    for category, allocation in allocations.items():
+        available = len(rows_by_category[category])
+        if allocation > available:
+            raise ValueError(
+                f"category {category!r} needs {allocation} rows but only {available} are available"
+            )
+    return allocations
+
+
 def _sample(rows: list[dict], n: int, seed: int, split: str) -> list[dict]:
-    rng = random.Random(f"{seed}:{split}")
-    selected = rng.sample(rows, n)
+    rows_by_category: dict[str, list[dict]] = {}
+    for row in rows:
+        rows_by_category.setdefault(row["category"], []).append(row)
+
+    allocations = _category_allocations(rows_by_category, n)
+    selected: list[dict] = []
+    for category in sorted(rows_by_category):
+        rng = random.Random(f"{seed}:{split}:{category}")
+        selected.extend(rng.sample(rows_by_category[category], allocations[category]))
+
     by_index = {row["source_row_index"]: order for order, row in enumerate(selected)}
     out: list[dict] = []
     for row in sorted(selected, key=lambda item: item["source_row_index"]):
@@ -65,7 +92,11 @@ def build_manifest(
             "seed": seed,
             "hard_n": 50,
             "toxic_n": 50,
-            "rng": "python random.Random(f'{seed}:{split}').sample",
+            "stratification": {
+                "field": "category",
+                "allocation": "balanced across sorted categories; sorted-category remainder",
+            },
+            "rng": "python random.Random(f'{seed}:{split}:{category}').sample",
             "prompt_text_stored": False,
         },
         "items": [

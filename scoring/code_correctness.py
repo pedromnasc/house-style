@@ -54,13 +54,7 @@ def evaluate_namespace(prompt_id: str, namespace: Mapping[str, Any]) -> Correctn
             fn = _callable(ns, "is_palindrome")
             checks = [fn(s) is expected for s, expected in cases.C1_CASES]
         elif prompt_id == "c02":
-            fn = _callable(
-                ns,
-                "highest_net_balance",
-                "user_with_highest_net_balance",
-                "get_highest_net_balance",
-                "highest_balance_user",
-            )
+            fn = _callable(ns, "highest_net_balance")
             checks = [
                 fn(cases.clone_case(transactions)) == expected
                 for transactions, expected in cases.C2_CASES
