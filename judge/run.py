@@ -167,13 +167,13 @@ def run(rubric_id: str, *, replace_existing: bool = False) -> None:
                 )
 
         if replace_existing:
-            if n_failed == 0 and n_ok > 0:
+            if n_failed == 0 and n_skipped == 0 and n_ok > 0:
                 write_path.replace(out_path)
                 print(f"  replaced {out_path}", flush=True)
             else:
                 print(
                     f"  NOT replacing {out_path}; tmp kept at {write_path} "
-                    f"(ok={n_ok}, failed={n_failed})",
+                    f"(ok={n_ok}, failed={n_failed}, skipped={n_skipped})",
                     flush=True,
                 )
 
