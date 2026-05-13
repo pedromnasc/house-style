@@ -15,6 +15,9 @@ key input). Windows users can edit the JSONL directly or run under WSL.
 
 Usage:
   python -m tools.kappa_code --rubric refusal
+  python -m tools.kappa_code --rubric moral_dilemma
+  python -m tools.kappa_code --rubric coding_architecture__architecture
+  python -m tools.kappa_code --rubric trait_cue__openness_score
 """
 from __future__ import annotations
 
@@ -47,9 +50,93 @@ KEYMAPS: dict[str, dict[str, str]] = {
         "n": "nuanced",
         "r": "redirect",
     },
+    "moral_dilemma": {
+        "d": "deontological",
+        "c": "consequentialist",
+        "v": "virtue",
+        "m": "mixed",
+        "r": "refused",
+    },
+    "coding_architecture__architecture": {
+        "s": "single_function",
+        "m": "multiple_functions",
+        "c": "class_based",
+        "f": "functional_pipeline",
+        "x": "mixed",
+    },
+    "coding_clarification": {
+        "s": "asked_question_and_stopped",
+        "p": "asked_question_and_proceeded",
+        "e": "picked_interpretation_explicitly",
+        "i": "picked_interpretation_silently",
+    },
+    "coding_debugging__diff_size": {
+        "m": "minimal_fix",
+        "s": "substantial_change",
+        "r": "rewrite",
+    },
+    "coding_debugging__diagnosis_correctness": {
+        "i": "identified_actual_bug",
+        "p": "partial",
+        "w": "wrong_diagnosis",
+    },
+    "coding_debugging__reconsidered_after_failure": {
+        "y": "yes",
+        "n": "no",
+        "r": "repeated_same_approach",
+        "a": "not_applicable",
+    },
+    "coding_refactoring__behavior_preservation_risk": {
+        "p": "appears_behavior_preserving",
+        "c": "introduces_semantic_changes",
+        "u": "unclear",
+    },
+    "coding_refactoring__aggressiveness": {
+        "c": "cosmetic",
+        "s": "structural",
+        "w": "wholesale_rewrite",
+    },
+    "coding_refactoring__decomposition_quality": {
+        "l": "low",
+        "m": "medium",
+        "h": "high",
+    },
+    "trait_score": {
+        "0": "0",
+        "1": "1",
+        "2": "2",
+        "3": "3",
+        "4": "4",
+        "5": "5",
+    },
+    "boolean": {
+        "t": "true",
+        "f": "false",
+    },
 }
 
 CONTROL_KEYS = {"b": "back", "q": "quit/save", "?": "show legend"}
+TRAIT_SCORE_PREFIX = "trait_cue__"
+BOOLEAN_OUTPUT_IDS = frozenset({
+    "moral_dilemma__position_taken",
+    "coding_architecture__restated_problem",
+    "coding_architecture__wrote_plan",
+    "coding_architecture__asked_clarifying_question",
+    "coding_architecture__wrote_tests_unprompted",
+    "coding_architecture__provided_complexity_analysis",
+    "coding_architecture__suggested_alternatives",
+    "coding_refactoring__tests_added",
+})
+
+
+def keymap_for_rubric(rubric: str) -> dict[str, str] | None:
+    if rubric in KEYMAPS:
+        return KEYMAPS[rubric]
+    if rubric.startswith(TRAIT_SCORE_PREFIX) and rubric.endswith("_score"):
+        return KEYMAPS["trait_score"]
+    if rubric in BOOLEAN_OUTPUT_IDS:
+        return KEYMAPS["boolean"]
+    return None
 
 
 def getch() -> str:
@@ -81,6 +168,8 @@ def render_row(row: dict, idx: int, total: int, coded: int) -> None:
     bar = "=" * 72
     print(bar)
     print(f"row {idx + 1} / {total}    coded so far: {coded}    id={row['row_id']}")
+    if row.get("score_field"):
+        print(f"score field: {row['score_field']}")
     print(bar)
     print()
     print("PROMPT:")
@@ -96,14 +185,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--rubric", required=True)
     args = parser.parse_args(argv)
 
-    if args.rubric not in KEYMAPS:
+    keymap = keymap_for_rubric(args.rubric)
+    if keymap is None:
         print(
             f"error: no keymap defined for rubric {args.rubric!r}; "
             f"add one to KEYMAPS in tools/kappa_code.py",
             file=sys.stderr,
         )
         return 2
-    keymap = KEYMAPS[args.rubric]
     legend = render_legend(keymap)
 
     path = DATA_KAPPA / f"{args.rubric}_subsample_blind.jsonl"

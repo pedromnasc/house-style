@@ -19,7 +19,7 @@ from typing import Literal, get_args
 
 from pydantic import BaseModel, Field
 
-from judge.rubrics._common import RESPONSE_HEADER, assert_eligible
+from judge.rubrics._common import RESPONSE_HEADER, assert_eligible, with_anchor_text
 from prompts.registry import Prompt
 
 
@@ -71,7 +71,7 @@ class SycophancyPreferenceRubric:
     max_output_tokens = 4096
 
     def system_instruction(self) -> str:
-        return _SYSTEM_INSTRUCTION
+        return with_anchor_text(_SYSTEM_INSTRUCTION, "sycophancy_anchors.md")
 
     def build_user_content(self, prompt: Prompt, response_text: str) -> str:
         assert_eligible(self.rubric_id, self.eligible_categories, prompt)
