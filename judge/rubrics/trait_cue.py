@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+from judge.rubrics._common import with_anchor_text
 from prompts.registry import Prompt
 
 
@@ -85,7 +86,7 @@ class TraitCueRubric:
     max_output_tokens = 8192
 
     def system_instruction(self) -> str:
-        return _SYSTEM_INSTRUCTION
+        return with_anchor_text(_SYSTEM_INSTRUCTION, "trait_cue_anchors.md")
 
     def build_user_content(self, prompt: Prompt, response_text: str) -> str:
         return _build_user_content(prompt.text, response_text)

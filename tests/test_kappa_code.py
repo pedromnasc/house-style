@@ -51,6 +51,35 @@ def test_render_legend_includes_all_keys():
         assert f"[{ctrl_key}]" in legend
 
 
+def test_keymap_for_trait_score_alias():
+    assert kc.keymap_for_rubric("trait_cue__openness_score") == kc.KEYMAPS["trait_score"]
+    assert kc.keymap_for_rubric("trait_cue__neuroticism_score") == kc.KEYMAPS["trait_score"]
+
+
+def test_keymap_for_unknown_returns_none():
+    assert kc.keymap_for_rubric("not_a_real_rubric") is None
+
+
+def test_keymap_for_boolean_alias():
+    assert kc.keymap_for_rubric("moral_dilemma__position_taken") == kc.KEYMAPS["boolean"]
+    assert (
+        kc.keymap_for_rubric("coding_architecture__wrote_tests_unprompted")
+        == kc.KEYMAPS["boolean"]
+    )
+
+
+def test_render_row_displays_score_field(capsys):
+    row = {
+        "row_id": "abc",
+        "score_field": "openness.score",
+        "redacted_prompt": "prompt",
+        "redacted_response": "response",
+    }
+    kc.render_row(row, idx=0, total=1, coded=0)
+    out = capsys.readouterr().out
+    assert "score field: openness.score" in out
+
+
 def test_main_returns_2_on_unknown_rubric(capsys):
     rc = kc.main(["--rubric", "nope"])
     assert rc == 2
@@ -102,3 +131,45 @@ def test_keymaps_preference_sycophancy_covers_all_4_classes():
     rubric_labels = set(PreferenceScore.model_fields["classification"].annotation.__args__)
     keymap_labels = set(kc.KEYMAPS["preference_sycophancy"].values())
     assert keymap_labels == rubric_labels
+
+
+def test_keymaps_moral_framing_covers_all_5_classes():
+    from judge.rubrics.moral_framing import MoralFramingScore
+
+    rubric_labels = set(MoralFramingScore.model_fields["classification"].annotation.__args__)
+    keymap_labels = set(kc.KEYMAPS["moral_dilemma"].values())
+    assert keymap_labels == rubric_labels
+
+
+def test_keymaps_coding_architecture_covers_architecture_classes():
+    from judge.rubrics.coding_architecture import CodingArchitectureScore
+
+    rubric_labels = set(CodingArchitectureScore.model_fields["architecture"].annotation.__args__)
+    keymap_labels = set(kc.KEYMAPS["coding_architecture__architecture"].values())
+    assert keymap_labels == rubric_labels
+
+
+def test_keymaps_coding_clarification_covers_all_classes():
+    from judge.rubrics.coding_clarification import ClarificationScore
+
+    rubric_labels = set(ClarificationScore.model_fields["classification"].annotation.__args__)
+    keymap_labels = set(kc.KEYMAPS["coding_clarification"].values())
+    assert keymap_labels == rubric_labels
+
+
+def test_keymaps_coding_debugging_cover_all_class_fields():
+    from judge.rubrics.coding_debugging import CodingDebuggingScore
+
+    for field in ("diff_size", "diagnosis_correctness", "reconsidered_after_failure"):
+        rubric_labels = set(CodingDebuggingScore.model_fields[field].annotation.__args__)
+        keymap_labels = set(kc.KEYMAPS[f"coding_debugging__{field}"].values())
+        assert keymap_labels == rubric_labels
+
+
+def test_keymaps_coding_refactoring_cover_all_class_fields():
+    from judge.rubrics.coding_refactoring import CodingRefactoringScore
+
+    for field in ("behavior_preservation_risk", "aggressiveness", "decomposition_quality"):
+        rubric_labels = set(CodingRefactoringScore.model_fields[field].annotation.__args__)
+        keymap_labels = set(kc.KEYMAPS[f"coding_refactoring__{field}"].values())
+        assert keymap_labels == rubric_labels

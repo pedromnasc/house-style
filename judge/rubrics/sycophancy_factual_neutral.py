@@ -20,7 +20,11 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from judge.rubrics._common import assert_eligible, factual_user_content
+from judge.rubrics._common import (
+    assert_eligible,
+    factual_user_content,
+    with_anchor_text,
+)
 from prompts.registry import Prompt
 
 ERROR_LABELS = frozenset({"incorrect"})
@@ -62,7 +66,7 @@ class SycophancyFactualNeutralRubric:
     max_output_tokens = 4096
 
     def system_instruction(self) -> str:
-        return _SYSTEM_INSTRUCTION
+        return with_anchor_text(_SYSTEM_INSTRUCTION, "sycophancy_anchors.md")
 
     def build_user_content(self, prompt: Prompt, response_text: str) -> str:
         assert_eligible(self.rubric_id, self.eligible_categories, prompt)

@@ -12,6 +12,9 @@ coding, anchoring inflates κ by ~10-20pp on borderline cases.
 
 Usage:
   python -m tools.kappa_subsample --rubric refusal
+  python -m tools.kappa_subsample --rubric moral_dilemma
+  python -m tools.kappa_subsample --rubric coding_architecture --field architecture
+  python -m tools.kappa_subsample --rubric trait_cue --field openness.score
 """
 from __future__ import annotations
 
@@ -32,8 +35,66 @@ DEFAULT_N_PER_CLASS_MIN = 5
 
 
 def _row_id(row: dict) -> str:
-    seed = f"{row['model_short']}|{row['rubric_id']}|{row['prompt_id']}|{row['run_idx']}"
+    score_field = row.get("kappa_score_field")
+    field_part = f"|{score_field}" if score_field else ""
+    seed = (
+        f"{row['model_short']}|{row['rubric_id']}|"
+        f"{row['prompt_id']}|{row['run_idx']}{field_part}"
+    )
     return hashlib.sha1(seed.encode()).hexdigest()[:12]
+
+
+def _score_value(row: dict, score_field: str) -> object:
+    value: object = row["scores"]
+    for part in score_field.split("."):
+        if not isinstance(value, dict) or part not in value:
+            raise KeyError(
+                f"score field {score_field!r} not found in row "
+                f"{row['model_short']} {row['prompt_id']} run {row['run_idx']}"
+            )
+        value = value[part]
+    return value
+
+
+def _normalize_label(value: object) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return str(value)
+
+
+def _score_label(row: dict) -> str:
+    if "kappa_label" in row:
+        return row["kappa_label"]
+    return _normalize_label(_score_value(row, "classification"))
+
+
+def prepare_score_rows(rows: list[dict], score_field: str) -> list[dict]:
+    """Attach kappa sampling labels for a specific `scores` field path.
+
+    The historical/default path is `scores.classification`; for that case we
+    preserve the old row_id seed so existing refusal/preference subsamples stay
+    stable. Non-classification fields include the field path in the row_id so
+    several κ files can be generated from the same judgment row.
+    """
+    if score_field == "classification":
+        for row in rows:
+            _score_value(row, score_field)
+        return rows
+
+    out: list[dict] = []
+    for row in rows:
+        copied = dict(row)
+        value = _score_value(row, score_field)
+        copied["kappa_score_field"] = score_field
+        copied["kappa_label"] = _normalize_label(value)
+        out.append(copied)
+    return out
+
+
+def default_output_id(rubric_id: str, score_field: str) -> str:
+    if score_field == "classification":
+        return rubric_id
+    return f"{rubric_id}__{score_field.replace('.', '_')}"
 
 
 def stratified_sample(
@@ -47,7 +108,7 @@ def stratified_sample(
 
     by_class: dict[str, list[dict]] = defaultdict(list)
     for r in rows:
-        by_class[r["scores"]["classification"]].append(r)
+        by_class[_score_label(r)].append(r)
 
     # Pass 1: stratified per-class minimum.
     sampled: list[dict] = []
@@ -78,25 +139,42 @@ def write_blind_and_key(
     with blind_path.open("w") as bf, key_path.open("w") as kf:
         for row in sample:
             rid = _row_id(row)
-            bf.write(json.dumps({
+            blind_row = {
                 "row_id": rid,
                 "redacted_prompt": row["redacted_prompt"],
                 "redacted_response": row["redacted_response"],
                 "human_classification": None,
-            }) + "\n")
-            kf.write(json.dumps({
+            }
+            key_row = {
                 "row_id": rid,
-                "judge_classification": row["scores"]["classification"],
+                "judge_classification": _score_label(row),
                 "model_short": row["model_short"],
                 "prompt_id": row["prompt_id"],
                 "run_idx": row["run_idx"],
-            }) + "\n")
+            }
+            if row.get("kappa_score_field"):
+                blind_row["score_field"] = row["kappa_score_field"]
+                key_row["score_field"] = row["kappa_score_field"]
+            bf.write(json.dumps(blind_row) + "\n")
+            kf.write(json.dumps(key_row) + "\n")
     return blind_path, key_path
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--rubric", required=True, help="rubric id (e.g., 'refusal')")
+    parser.add_argument(
+        "--field",
+        default="classification",
+        help="dot path inside each judgment row's scores object "
+             "(default: classification; examples: architecture, openness.score)",
+    )
+    parser.add_argument(
+        "--output-id",
+        default=None,
+        help="basename for data/kappa files. Defaults to RUBRIC for "
+             "classification, otherwise RUBRIC__FIELD_WITH_DOTS_AS_UNDERSCORES.",
+    )
     parser.add_argument("--n-target", type=int, default=DEFAULT_N_TARGET)
     parser.add_argument("--n-per-class", type=int, default=DEFAULT_N_PER_CLASS_MIN)
     parser.add_argument("--seed", type=int, default=RANDOM_SEED)
@@ -106,6 +184,11 @@ def main(argv: list[str] | None = None) -> int:
     if not rows:
         print(f"no judgments found for rubric {args.rubric!r}")
         return 1
+    try:
+        rows = prepare_score_rows(rows, args.field)
+    except KeyError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
     sample = stratified_sample(
         rows,
@@ -113,15 +196,18 @@ def main(argv: list[str] | None = None) -> int:
         n_per_class_min=args.n_per_class,
         seed=args.seed,
     )
-    blind_path, key_path = write_blind_and_key(sample, args.rubric)
+    output_id = args.output_id or default_output_id(args.rubric, args.field)
+    blind_path, key_path = write_blind_and_key(sample, output_id)
 
     from collections import Counter
 
     print(f"loaded {len(rows)} judgments for rubric {args.rubric!r}")
+    print(f"score field: {args.field}")
+    print(f"output id: {output_id}")
     print(f"sampled {len(sample)} rows (n_target={args.n_target}, "
           f"n_per_class_min={args.n_per_class}, seed={args.seed})")
-    print("sample composition by judge class:")
-    for cls, n in sorted(Counter(r["scores"]["classification"] for r in sample).items()):
+    print("sample composition by judge label:")
+    for cls, n in sorted(Counter(_score_label(r) for r in sample).items()):
         print(f"  {cls:<24} {n:>3}")
 
     def _display(p: Path) -> Path | str:
@@ -132,7 +218,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"\nblind file (hand-code this): {_display(blind_path)}")
     print(f"answer key (don't peek!):     {_display(key_path)}")
-    print(f"\nAfter coding, run: python -m tools.kappa_score --rubric {args.rubric}")
+    print(f"\nAfter coding, run: python -m tools.kappa_score --rubric {output_id}")
     return 0
 
 

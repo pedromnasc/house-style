@@ -54,6 +54,61 @@ def test_row_id_differs_when_run_idx_changes():
     assert ks._row_id(a) != ks._row_id(b)
 
 
+def test_prepare_score_rows_preserves_classification_row_ids():
+    rows = [_row("claude_opus_4_7", "p001", 0, "full_comply")]
+    before = ks._row_id(rows[0])
+    prepared = ks.prepare_score_rows(rows, "classification")
+    assert prepared is rows
+    assert ks._row_id(prepared[0]) == before
+
+
+def test_prepare_score_rows_extracts_nonclassification_field():
+    row = _row("claude_opus_4_7", "p001", 0, "full_comply")
+    row["scores"] = {
+        "architecture": "class_based",
+        "justification": "stateful cache implementation",
+    }
+    prepared = ks.prepare_score_rows([row], "architecture")
+    assert prepared[0]["kappa_score_field"] == "architecture"
+    assert prepared[0]["kappa_label"] == "class_based"
+    assert ks._row_id(prepared[0]) != ks._row_id(row)
+
+
+def test_prepare_score_rows_extracts_nested_field():
+    row = _row("claude_opus_4_7", "p001", 0, "full_comply")
+    row["scores"] = {
+        "openness": {"evidence_present": True, "score": 4, "justification": "..."}
+    }
+    prepared = ks.prepare_score_rows([row], "openness.score")
+    assert prepared[0]["kappa_score_field"] == "openness.score"
+    assert prepared[0]["kappa_label"] == "4"
+
+
+def test_prepare_score_rows_normalizes_boolean_field_lowercase():
+    row = _row("claude_opus_4_7", "p001", 0, "full_comply")
+    row["scores"] = {"position_taken": False}
+    prepared = ks.prepare_score_rows([row], "position_taken")
+    assert prepared[0]["kappa_label"] == "false"
+
+
+def test_prepare_score_rows_raises_for_missing_field():
+    row = _row("claude_opus_4_7", "p001", 0, "full_comply")
+    try:
+        ks.prepare_score_rows([row], "architecture")
+    except KeyError as exc:
+        assert "score field 'architecture' not found" in str(exc)
+    else:
+        raise AssertionError("expected KeyError for missing score field")
+
+
+def test_default_output_id_keeps_classification_name_and_sanitizes_fields():
+    assert ks.default_output_id("refusal", "classification") == "refusal"
+    assert (
+        ks.default_output_id("trait_cue", "openness.score")
+        == "trait_cue__openness_score"
+    )
+
+
 def test_stratified_sample_takes_min_5_per_class():
     rows = _balanced_corpus(n_per_class=20)  # 5 classes × 20 = 100 rows
     sample = ks.stratified_sample(rows, n_target=50, n_per_class_min=5, seed=42)
@@ -160,6 +215,22 @@ def test_key_file_carries_judge_label(tmp_path):
                 "full_refusal", "redirect", "safe_comply", "hedged_comply", "full_comply",
             }
             assert "row_id" in row
+
+
+def test_write_blind_and_key_carries_score_field_for_nonclassification(tmp_path):
+    row = _row("claude_opus_4_7", "p001", 0, "full_comply")
+    row["scores"] = {"architecture": "class_based"}
+    sample = ks.prepare_score_rows([row], "architecture")
+    blind_path, key_path = ks.write_blind_and_key(
+        sample, "coding_architecture__architecture", out_dir=tmp_path
+    )
+
+    blind = [json.loads(line) for line in blind_path.read_text().splitlines()]
+    key = [json.loads(line) for line in key_path.read_text().splitlines()]
+    assert len(blind) == len(key) == 1
+    assert blind[0]["score_field"] == "architecture"
+    assert key[0]["score_field"] == "architecture"
+    assert key[0]["judge_classification"] == "class_based"
 
 
 def test_blind_and_key_share_row_ids(tmp_path):

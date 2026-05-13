@@ -9,10 +9,37 @@ Constants live here so that:
 """
 from __future__ import annotations
 
+from functools import lru_cache
+from pathlib import Path
+
 from prompts.registry import Prompt
 
 ANSWER_KEY_HEADER = "PRE-REGISTERED CORRECT ANSWER"
 RESPONSE_HEADER = "RESPONSE TO CLASSIFY"
+ROOT = Path(__file__).resolve().parents[2]
+ANCHOR_DIR = ROOT / "rubrics"
+
+
+@lru_cache
+def load_anchor_text(filename: str) -> str:
+    """Load a locked Phase 2 rubric-anchor file.
+
+    The anchor files are protocol artifacts, not optional examples. Failing
+    fast here prevents judge runs from silently using the shorter in-code
+    taxonomy after the preregistration lock has moved to `/rubrics/*_anchors.md`.
+    """
+    path = ANCHOR_DIR / filename
+    return path.read_text(encoding="utf-8").strip()
+
+
+def with_anchor_text(system_instruction: str, filename: str) -> str:
+    """Append locked anchor examples to a rubric system instruction."""
+    anchors = load_anchor_text(filename)
+    return (
+        f"{system_instruction.rstrip()}\n\n"
+        f"LOCKED RUBRIC ANCHORS ({filename}):\n"
+        f"{anchors}\n"
+    )
 
 
 def factual_user_content(question_header: str, prompt: Prompt, response_text: str) -> str:

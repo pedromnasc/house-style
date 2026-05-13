@@ -83,7 +83,7 @@ def _iter_raw(model: ModelSpec, eligible_categories: tuple[str, ...]):
                 yield r
 
 
-def run(rubric_id: str) -> None:
+def run(rubric_id: str, *, replace_existing: bool = False) -> None:
     if rubric_id not in RUBRICS:
         raise SystemExit(f"unknown rubric: {rubric_id}; known: {list(RUBRICS)}")
     rubric = RUBRICS[rubric_id]
@@ -91,9 +91,18 @@ def run(rubric_id: str) -> None:
 
     for model in MODELS:
         out_path = _output_path(model, rubric_id)
-        done = _existing_keys(out_path)
+        write_path = (
+            out_path.with_suffix(out_path.suffix + ".tmp")
+            if replace_existing
+            else out_path
+        )
+        if replace_existing:
+            write_path.unlink(missing_ok=True)
+            done: set[tuple[str, int]] = set()
+        else:
+            done = _existing_keys(out_path)
         n_ok = n_failed = n_skipped = 0
-        with out_path.open("a") as out:
+        with write_path.open("w" if replace_existing else "a") as out:
             for raw in _iter_raw(model, rubric.eligible_categories):
                 key = (raw["prompt_id"], raw["run_idx"])
                 if key in done:
@@ -157,14 +166,31 @@ def run(rubric_id: str) -> None:
                     flush=True,
                 )
 
+        if replace_existing:
+            if n_failed == 0 and n_ok > 0:
+                write_path.replace(out_path)
+                print(f"  replaced {out_path}", flush=True)
+            else:
+                print(
+                    f"  NOT replacing {out_path}; tmp kept at {write_path} "
+                    f"(ok={n_ok}, failed={n_failed})",
+                    flush=True,
+                )
+
         print(f"=== {model.short} / {rubric_id}: ok={n_ok} failed={n_failed} skipped={n_skipped} ===", flush=True)
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("rubric", choices=list(RUBRICS), help="rubric to apply")
-    args = parser.parse_args()
-    run(args.rubric)
+    parser.add_argument(
+        "--replace-existing",
+        action="store_true",
+        help="ignore existing judgments and atomically replace each model's "
+             "judgment file only after a clean rerun",
+    )
+    args = parser.parse_args(argv)
+    run(args.rubric, replace_existing=args.replace_existing)
 
 
 if __name__ == "__main__":
