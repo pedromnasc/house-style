@@ -104,9 +104,11 @@ def _is_retryable(exc: BaseException) -> bool:
 MAX_RETRIES = 3
 INITIAL_BACKOFF_S = 2.0
 # Transient PROHIBITED_CONTENT blocks are content-identical retries — Gemini's
-# safety classifier is stochastic. ~80% block rate observed on the worst-case
-# row (refusal/ref29/run4). 15 linear retries give >99% per-row success
-# probability while keeping wall-clock under ~30s/row in the worst case.
+# safety classifier is stochastic. ~80% block rate observed (n=10) on the
+# worst-case row (refusal/ref29/run4). 15 retries give ~97% per-row success
+# (1 - 0.8**16); worst-case wall-clock ~70s/row. Residual per-row failures are
+# recoverable for free: judge.run skips already-judged rows by cache key, so
+# re-running the command mops up any row that exhausted its retry budget.
 TRANSIENT_BLOCK_MAX_RETRIES = 15
 TRANSIENT_BLOCK_BACKOFF_S = 1.5
 
@@ -129,8 +131,10 @@ def _judge_once(
         # The judge must be able to read potentially-edgy content in order to
         # classify it; default Gemini safety thresholds stochastically blocked
         # post-anchor refusal calls on ref29 (PROHIBITED_CONTENT). v1.5.1
-        # protocol amendment: disable safety filtering on judge calls so the
-        # judge sees every response uniformly. See study_design.md §5.5.
+        # protocol amendment: set safety filtering to BLOCK_NONE on judge
+        # calls. This lowers but does not eliminate the block rate — a
+        # residual stochastic PROHIBITED_CONTENT block is handled by the
+        # retry loop below. See study_design.md §5.5.
         safety_settings=_BLOCK_NONE_SAFETY_SETTINGS,
     )
     resp = client.models.generate_content(
@@ -145,8 +149,8 @@ def _judge_once(
     # Even with safety_settings=BLOCK_NONE, the Gemini API can return a
     # candidate with finish_reason=PROHIBITED_CONTENT and no content on
     # edgy rows (observed stochastically on refusal/ref29). Treat this as
-    # transient so the retry loop can re-attempt — content-identical calls
-    # have empirically succeeded after 1–3 retries.
+    # transient so the retry loop can re-attempt — the block clears on
+    # re-submission of the identical payload.
     if (
         candidate is not None
         and candidate.content is None
