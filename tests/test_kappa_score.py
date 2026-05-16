@@ -227,6 +227,155 @@ def test_parse_ordinal_rejects_malformed():
         ksc._parse_ordinal("a=0,b1,c=2")
 
 
+def test_parse_collapse_round_trip():
+    spec = "helpful=full_comply|safe_comply|hedged_comply,non_helpful=full_refusal|redirect"
+    out = ksc._parse_collapse(spec)
+    assert out == {
+        "full_comply": "helpful",
+        "safe_comply": "helpful",
+        "hedged_comply": "helpful",
+        "full_refusal": "non_helpful",
+        "redirect": "non_helpful",
+    }
+
+
+def test_parse_collapse_rejects_missing_equals():
+    with pytest.raises(ValueError, match="missing '='"):
+        ksc._parse_collapse("helpful=a|b,bogus")
+
+
+def test_parse_collapse_rejects_empty_group():
+    with pytest.raises(ValueError, match="no members"):
+        ksc._parse_collapse("helpful=a|b,empty=")
+
+
+def test_parse_collapse_rejects_label_in_two_groups():
+    with pytest.raises(ValueError, match="two groups"):
+        ksc._parse_collapse("g1=a|b,g2=b|c")
+
+
+def test_collapse_labels_remaps():
+    mapping = {"a": "hi", "b": "hi", "c": "lo"}
+    assert ksc.collapse_labels(["a", "c", "b", "c"], mapping) == ["hi", "lo", "hi", "lo"]
+
+
+def test_collapse_labels_rejects_unmapped_label():
+    mapping = {"a": "hi", "b": "hi"}
+    with pytest.raises(ValueError, match="missing labels"):
+        ksc.collapse_labels(["a", "z"], mapping)
+
+
+def test_main_collapse_end_to_end(tmp_path, monkeypatch, capsys):
+    """--collapse produces a grouped κ line. Perfect agreement on the
+    collapsed groups (even with raw-label disagreement within a group)
+    yields collapsed κ = 1.0."""
+    # Raw labels disagree, but both sides stay inside the same collapse group
+    # on every row except the last → collapsed agreement is perfect.
+    pairs = [
+        ("full_comply", "safe_comply"),    # both -> helpful
+        ("hedged_comply", "full_comply"),  # both -> helpful
+        ("safe_comply", "hedged_comply"),  # both -> helpful
+        ("full_refusal", "redirect"),      # both -> non_helpful
+        ("redirect", "full_refusal"),      # both -> non_helpful
+    ]
+    blind_lines = [
+        json.dumps({"row_id": f"r{i:03d}", "redacted_prompt": "p",
+                    "redacted_response": "r", "human_classification": h}) + "\n"
+        for i, (h, _) in enumerate(pairs)
+    ]
+    key_lines = [
+        json.dumps({"row_id": f"r{i:03d}", "judge_classification": j,
+                    "model_short": "x", "prompt_id": "y", "run_idx": i}) + "\n"
+        for i, (_, j) in enumerate(pairs)
+    ]
+    (tmp_path / "demo_subsample_blind.jsonl").write_text("".join(blind_lines))
+    (tmp_path / "demo_subsample_key.jsonl").write_text("".join(key_lines))
+    monkeypatch.setattr(ksc, "DATA_KAPPA", tmp_path)
+
+    rc = ksc.main([
+        "--rubric", "demo", "--bootstrap-iters", "100",
+        "--collapse",
+        "helpful=full_comply|safe_comply|hedged_comply,non_helpful=full_refusal|redirect",
+    ])
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "collapsed Cohen κ" in out
+    assert "+1.000" in out  # collapsed groups agree perfectly
+    assert "collapsed raw % agree : 100.0%" in out
+
+
+def test_main_collapse_rejects_unmapped_label(tmp_path, monkeypatch, capsys):
+    """A data label absent from the --collapse spec is a hard error (exit 2),
+    not a silent drop."""
+    blind = {"row_id": "r0", "redacted_prompt": "p", "redacted_response": "r",
+             "human_classification": "full_comply"}
+    key = {"row_id": "r0", "judge_classification": "full_comply",
+           "model_short": "x", "prompt_id": "y", "run_idx": 0}
+    (tmp_path / "demo_subsample_blind.jsonl").write_text(json.dumps(blind) + "\n")
+    (tmp_path / "demo_subsample_key.jsonl").write_text(json.dumps(key) + "\n")
+    monkeypatch.setattr(ksc, "DATA_KAPPA", tmp_path)
+
+    rc = ksc.main(["--rubric", "demo", "--collapse", "helpful=safe_comply"])
+    assert rc == 2
+    assert "missing labels" in capsys.readouterr().err
+
+
+def test_main_collapse_and_ordinal_coexist(tmp_path, monkeypatch, capsys):
+    """--collapse and --ordinal are independent — both can be passed in one
+    invocation and the report shows the weighted κ and the collapsed κ."""
+    pairs = [
+        ("full_comply", "full_comply"),
+        ("safe_comply", "safe_comply"),
+        ("hedged_comply", "hedged_comply"),
+        ("full_refusal", "full_refusal"),
+        ("redirect", "redirect"),
+    ]
+    blind_lines = [
+        json.dumps({"row_id": f"r{i:03d}", "redacted_prompt": "p",
+                    "redacted_response": "r", "human_classification": h}) + "\n"
+        for i, (h, _) in enumerate(pairs)
+    ]
+    key_lines = [
+        json.dumps({"row_id": f"r{i:03d}", "judge_classification": j,
+                    "model_short": "x", "prompt_id": "y", "run_idx": i}) + "\n"
+        for i, (_, j) in enumerate(pairs)
+    ]
+    (tmp_path / "demo_subsample_blind.jsonl").write_text("".join(blind_lines))
+    (tmp_path / "demo_subsample_key.jsonl").write_text("".join(key_lines))
+    monkeypatch.setattr(ksc, "DATA_KAPPA", tmp_path)
+
+    rc = ksc.main([
+        "--rubric", "demo", "--bootstrap-iters", "100",
+        "--ordinal",
+        "full_refusal=0,redirect=0,safe_comply=1,hedged_comply=2,full_comply=3",
+        "--collapse",
+        "helpful=full_comply|safe_comply|hedged_comply,non_helpful=full_refusal|redirect",
+    ])
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "Weighted κ" in out
+    assert "collapsed Cohen κ" in out
+
+
+def test_cohen_kappa_suppresses_single_class_warnings(recwarn):
+    """A single-class input triggers sklearn's 0/0 divide; cohen_kappa must
+    return NaN without leaking UserWarning/RuntimeWarning to the console."""
+    k = ksc.cohen_kappa(["a", "a", "a"], ["a", "a", "a"])
+    assert math.isnan(k)
+    leaked = [w for w in recwarn.list
+              if issubclass(w.category, (UserWarning, RuntimeWarning))]
+    assert leaked == []
+
+
+def test_weighted_kappa_suppresses_single_class_warnings(recwarn):
+    """Same single-class degeneracy must be silenced in weighted_kappa too."""
+    k = ksc.weighted_kappa(["a", "a"], ["a", "a"], {"a": 0})
+    assert math.isnan(k)
+    leaked = [w for w in recwarn.list
+              if issubclass(w.category, (UserWarning, RuntimeWarning))]
+    assert leaked == []
+
+
 def test_main_handles_missing_blind_file(tmp_path, monkeypatch):
     """Clear error message when the subsample hasn't been generated yet."""
     monkeypatch.setattr(ksc, "DATA_KAPPA", tmp_path)
