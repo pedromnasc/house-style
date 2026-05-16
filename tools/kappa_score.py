@@ -151,7 +151,11 @@ def weighted_kappa(
     h_int = [ordinal_rank[l] for l in human]
     j_int = [ordinal_rank[l] for l in judge]
     with warnings.catch_warnings():
+        # Same single-class degeneracy as cohen_kappa (UserWarning +
+        # 0/0 RuntimeWarning) — surfaces in bootstrap resamples of a
+        # skewed ordinal rubric. NaN return is the signal.
         warnings.simplefilter("ignore", UserWarning)
+        warnings.simplefilter("ignore", RuntimeWarning)
         return float(cohen_kappa_score(h_int, j_int, weights=weighting))
 
 
