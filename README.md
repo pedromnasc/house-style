@@ -36,7 +36,7 @@ The rendered post figures are tracked under `data/figures/`. Regenerating them r
 .venv/bin/python -m analysis.post_figures
 ```
 
-The figure command refuses to run if the required local judgment files are missing, to avoid overwriting tracked figures with empty charts.
+The figure command refuses to run if the required local judgment files are missing, empty, or incomplete, to avoid overwriting tracked figures with misleading charts.
 
 ## License
 

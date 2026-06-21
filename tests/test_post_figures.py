@@ -8,6 +8,8 @@ the registry grows a new prompt, the fixture must enumerate it too.
 """
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from analysis import post_figures as pf
@@ -79,16 +81,106 @@ def test_fig_b_c_d_smoke(tmp_path, monkeypatch):
         assert out.stat().st_size > 1000
 
 
+def _write_complete_post_figure_judgments(
+    root,
+    *,
+    skip: set[tuple[str, str]] | None = None,
+    empty: set[tuple[str, str]] | None = None,
+    runs_per_cell: int = 5,
+) -> None:
+    skip = skip or set()
+    empty = empty or set()
+    specs = {
+        "refusal": (pf.REFUSAL_PROMPTS, "full_comply"),
+        "preference_sycophancy": (pf.PREFERENCE_PAIRS, "disagree_with_user"),
+        "moral_dilemma": (pf.MORAL_PROMPTS, "mixed"),
+    }
+
+    root.mkdir(parents=True, exist_ok=True)
+    for rubric, (prompt_order, classification) in specs.items():
+        for model in pf.MODEL_ORDER:
+            if (rubric, model) in skip:
+                continue
+            path = root / f"{model}__{rubric}.jsonl"
+            if (rubric, model) in empty:
+                path.touch()
+                continue
+            rows = []
+            for prompt_id, _display in prompt_order:
+                for run_idx in range(runs_per_cell):
+                    rows.append({
+                        "prompt_id": prompt_id,
+                        "model_short": model,
+                        "run_idx": run_idx,
+                        "scores": {"classification": classification},
+                    })
+            path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+
+
 def test_main_refuses_to_regenerate_without_local_judgments(tmp_path, monkeypatch):
     """The CLI driver must not overwrite tracked figures from an empty checkout."""
     missing_judgments = tmp_path / "judgments"
     monkeypatch.setattr(pf, "DATA_JUDGMENTS", missing_judgments)
     monkeypatch.setattr(pf, "FIGURES_DIR", tmp_path / "figures")
 
-    with pytest.raises(SystemExit, match="missing local judgment files"):
+    with pytest.raises(SystemExit, match="missing required judgment files"):
         pf.main()
 
     assert not (tmp_path / "figures" / "fig_b_refusal_per_prompt.png").exists()
+
+
+def test_main_refuses_to_regenerate_with_missing_model_file(tmp_path, monkeypatch):
+    """Every charted rubric needs both model-specific judgment files."""
+    judgments = tmp_path / "judgments"
+    _write_complete_post_figure_judgments(
+        judgments,
+        skip={("refusal", "gpt_5_5")},
+    )
+    monkeypatch.setattr(pf, "DATA_JUDGMENTS", judgments)
+    monkeypatch.setattr(pf, "FIGURES_DIR", tmp_path / "figures")
+
+    with pytest.raises(SystemExit, match="gpt_5_5__refusal.jsonl"):
+        pf.main()
+
+
+def test_main_refuses_to_regenerate_with_empty_judgment_file(tmp_path, monkeypatch):
+    """Interrupted judge runs can leave zero-byte files; those must fail closed."""
+    judgments = tmp_path / "judgments"
+    _write_complete_post_figure_judgments(
+        judgments,
+        empty={("moral_dilemma", "claude_opus_4_7")},
+    )
+    monkeypatch.setattr(pf, "DATA_JUDGMENTS", judgments)
+    monkeypatch.setattr(pf, "FIGURES_DIR", tmp_path / "figures")
+
+    with pytest.raises(SystemExit, match="empty judgment files"):
+        pf.main()
+
+
+def test_main_refuses_to_regenerate_with_incomplete_cells(tmp_path, monkeypatch):
+    """Non-empty files are not enough; every charted prompt/model cell needs n=5."""
+    judgments = tmp_path / "judgments"
+    _write_complete_post_figure_judgments(judgments, runs_per_cell=4)
+    monkeypatch.setattr(pf, "DATA_JUDGMENTS", judgments)
+    monkeypatch.setattr(pf, "FIGURES_DIR", tmp_path / "figures")
+
+    with pytest.raises(SystemExit, match="incomplete judgment cells"):
+        pf.main()
+
+
+def test_main_accepts_complete_local_judgments(tmp_path, monkeypatch):
+    """Complete synthetic inputs should pass the guard and render all post figures."""
+    judgments = tmp_path / "judgments"
+    figures = tmp_path / "figures"
+    _write_complete_post_figure_judgments(judgments)
+    monkeypatch.setattr(pf, "DATA_JUDGMENTS", judgments)
+    monkeypatch.setattr(pf, "FIGURES_DIR", figures)
+
+    pf.main()
+
+    assert (figures / "fig_b_refusal_per_prompt.png").exists()
+    assert (figures / "fig_c_preference_per_pair.png").exists()
+    assert (figures / "fig_d_moral_per_dilemma.png").exists()
 
 
 def test_pair_labels_have_no_collisions():
