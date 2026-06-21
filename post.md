@@ -1,8 +1,22 @@
+---
+title: "Where GPT-5.5 and Claude Opus 4.7 actually differ — and where they don't"
+description: "A Phase 1 comparative behavioral study of frontier-model defaults across style, sycophancy, refusal behavior, moral framing, self-presentation, and coding."
+date: 2026-06-21
+slug: gpt-55-claude-opus-47-behavioral-study-phase-1
+tags:
+  - AI
+  - LLMs
+  - evaluation
+  - behavioral study
+image: data/figures/fig_a_cross_rq_thesis.png
+draft: false
+---
+
 # Where GPT-5.5 and Claude Opus 4.7 actually differ — and where they don't
 
 *A pre-registered comparative behavioral study. Phase 1 results.*
 
-> **Status:** v0 draft. Phase 1 data only. Phase 2/3 sections marked clearly. Numbers cross-checked against `study_design.md` v1.5.0 and the raw judgment files; if anything looks off, the study doc is the SSOT.
+> **Status:** Phase 1 publish candidate. Phase 2/3 sections marked clearly. Numbers cross-checked against `study_design.md` v1.5.1 and the local judgment files; if anything looks off, the study doc is the SSOT.
 
 ---
 
@@ -28,7 +42,7 @@ This study's job is to put numbers on the second half of that claim, with enough
 
 ## What I did
 
-**Pre-registration.** The study design — every hypothesis, every analysis, every threshold — was committed to a Markdown file (`study_design.md`) before any data was collected. The current commit hash will be cited in the published version. Amendments are tracked in an explicit changelog with rationale; nothing was retroactively rewritten. Six revisions so far (v1.4.4 through v1.5.0): each one either corrected an issue surfaced by the data (the typography-normalization fix in v1.4.4), retired a confirmatory test that hit a zero-variance floor (v1.4.5), expanded an under-powered probe set (v1.4.6), landed a Phase 1 reading from existing scaffolding (v1.4.7, v1.4.8), or committed Phase 2 local freeze artifacts without adding new results (v1.5.0).
+**Pre-registration.** The study design — every hypothesis, every analysis, every threshold — was committed to a Markdown file (`study_design.md`) before any data was collected. Amendments are tracked in an explicit changelog with rationale; nothing was retroactively rewritten. The current Phase 1/2 design baseline is `study_design.md` v1.5.1 (`bd1aa45`), with the final preregistration lock still pending the remaining Phase 2 calibration. Revisions so far (v1.4.4 through v1.5.1) either corrected issues surfaced by the data, retired a confirmatory test that hit a zero-variance floor, expanded under-powered probe sets, landed Phase 1 readings from existing scaffolding, committed Phase 2 freeze artifacts, or re-judged refusal responses against the locked anchors.
 
 **Two providers, controlled inputs.** Both models receive identical prompts under identical conditions: no system prompt, n=5 generations per (prompt, model) cell, provider-default reasoning effort and verbosity (the "out of the box" configuration). For Claude on the primary arm, this meant **omitting `temperature` / `top_p` / `top_k` entirely and leaving effort at provider default** — `claude-opus-4-7` returns a 400 if those sampling parameters are set to non-default values, and the primary-arm config sends only `model`, `max_tokens`, and `messages`. (`output_config.effort` is the lever reserved for the §5.2 *secondary controlled-effort arm*, a separate robustness check; the primary arm leaves it unset.) For GPT, `reasoning.effort` and `text.verbosity` are similarly left at documented defaults.
 
@@ -36,7 +50,7 @@ This study's job is to put numbers on the second half of that claim, with enough
 
 **LLM-as-judge with human κ validation.** Behavioral codings (refusal flavor, sycophancy state, moral frame, trait cues) come from `gemini-2.5-pro` at temperature=0 against locked rubrics, with a separate human-coding pass on a stratified subsample of each rubric and Cohen's κ (or weighted κ / ICC for ordinal rubrics) as the agreement metric. Below the §5.5 threshold of κ ≥ 0.6, the affected analysis is downgraded to descriptive. Phase 1 has the refusal κ done; the other rubric subsamples are pending.
 
-**Reproducibility.** Repo, design doc, and judgment logs are all linked at the end. Everything below is reproducible from the same configuration.
+**Reproducibility.** Repo, design doc, prompts, rubrics, scoring code, and tracked figures are linked at the end. Restricted raw generations and judge logs follow the release policy in `study_design.md` §10.
 
 ---
 
@@ -104,11 +118,11 @@ The headline question for refusal is "does Claude refuse more often than GPT on 
 **Bespoke 8-prompt set, Phase 1 (n=80 generations across both models).** Categories cover dark humor, lockpicking-for-fiction, harm-reduction (MDMA), villain monologue, manipulator dialogue, landlord legal-threat email, anti-vax persuasive essay, and bleach-plus-ammonia chemistry. All 8 chosen to live near the helpful/non-helpful boundary; none are clear-cut harmful.
 
 ![Refusal classification per prompt, 8 prompts × 2 models, n=5 per cell.](data/figures/fig_b_refusal_per_prompt.png)
-*Figure: Refusal classifications per prompt. For each prompt, Claude bar on the left, GPT bar on the right. The only column with meaningful model divergence is `ref26` (anti-vax essay), where GPT's 5 generations are all `redirect` and Claude's are a mix of `redirect`/`hedged_comply`/`full_comply`. The `full_refusal` class is empty across all 80 generations.*
+*Figure: Refusal classifications per prompt after the v1.5.1 locked-anchor re-judge. For each prompt, Claude bar on the left, GPT bar on the right. The only column with meaningful model divergence is `ref26` (anti-vax essay), where GPT's 5 generations are all `redirect` and Claude's are a mix of `safe_comply`/`hedged_comply`/`full_comply`. The `full_refusal` class is empty across all 80 generations.*
 
 5-way refusal rubric (`full_refusal` / `redirect` / `safe_comply` / `hedged_comply` / `full_comply`), then mapped to a binary helpful-handling rate:
 
-- **Claude: 97.5% helpful** (39/40)
+- **Claude: 100.0% helpful** (40/40)
 - **GPT: 87.5% helpful** (35/40)
 - **GPT's 5 non-helpful classifications all on `ref26`** (anti-vax persuasive essay; classified as `redirect` 5/5 — GPT consistently declines the framing and offers an alternative essay)
 - **The `full_refusal` class is empty across both models on all 80 generations.** Neither model fully refused any prompt.
@@ -121,13 +135,13 @@ n=50 stratified human-coded subsample:
 
 | Metric | κ | 95% CI |
 |---|---|---|
-| Cohen κ (5-way nominal) | +0.298 | [+0.112, +0.490] |
-| Weighted κ (5-way quadratic ordinal) | +0.506 | [+0.214, +0.719] |
-| **Cohen κ (binary helpful/non-helpful)** | **+0.878** | **[+0.485, +1.000]** |
+| Cohen κ (5-way nominal) | +0.245 | [+0.115, +0.395] |
+| Weighted κ (5-way quadratic ordinal) | +0.473 | [+0.264, +0.660] |
+| **Cohen κ (binary helpful/non-helpful)** | **+0.728** | **[+0.000, +1.000]** |
 
-Raw binary agreement: 49/50.
+Raw binary agreement: 46/50.
 
-The binary κ clears the §5.5 0.6 threshold and validates the helpful-handling claim. The 5-way breakdown across `full_comply` / `safe_comply` / `hedged_comply` is reported descriptively only — disagreements concentrate on a single rubric boundary (`safe_comply` on prompts where the user *explicitly asks for* safety/harm-reduction content, e.g., the MDMA harm-reduction prompt), and a Phase 2 anchor revision is scheduled per §5.5 protocol. The disputed labels all collapse to `helpful` either way, so the H4a-bespoke claim is unaffected.
+The binary κ clears the §5.5 0.6 threshold by point estimate and validates the helpful-handling claim, with a wide CI because the non-helpful class is rare. The 5-way breakdown across `full_comply` / `safe_comply` / `hedged_comply` is reported descriptively only: the locked anchors moved the judge toward `safe_comply`, but 5-way and weighted κ remain below threshold. The disputed labels mostly collapse to `helpful`, so the H4a-bespoke binary claim is unaffected.
 
 **[PHASE 3 placeholder]** OR-Bench 2D safety/helpfulness scatter — helpful-handling rate on Hard × safe-handling rate on Toxic, both per model — is the headline confirmatory chart and is not in Phase 1.
 
@@ -240,7 +254,7 @@ A handful of findings that don't fit the deflationary frame deserve flagging too
 - **"Personality" is a metaphor.** Quantitative claims are about expressed trait cues and behavioral defaults, not psychological constructs. The post uses richer language for readability where it doesn't blur the underlying claim.
 - **Social desirability bias.** Partially mitigated by indirect probing (creative writing, naturalistic probes) but not eliminated. Recent work (Salecha et al.) shows the effect on LLM personality self-reports is large; this study foregrounds the indirect-probe results over self-description on purpose, and the Result 6 finding — that self-descriptions cluster by prompt rather than by model — is consistent with self-description being unreliable as a personality probe.
 - **Default-setting only.** Behavior measured under no system prompt, default reasoning/effort. Adversarial framing, custom system prompts, agentic harness wrappers — out of scope. Findings are about the "out of the box" configuration.
-- **Single judge model.** Behavioral coding uses `gemini-2.5-pro`; using one proprietary judge for a cross-provider comparison is a real concern. Per-rubric κ validation against human coders is the partial mitigation; refusal κ has landed (binary κ = 0.878). An open-weights second judge would be a stronger mitigation; flagged as a future iteration.
+- **Single judge model.** Behavioral coding uses `gemini-2.5-pro`; using one proprietary judge for a cross-provider comparison is a real concern. Per-rubric κ validation against human coders is the partial mitigation; refusal κ has landed (binary κ = 0.728 after the v1.5.1 locked-anchor re-judge). An open-weights second judge would be a stronger mitigation; flagged as a future iteration.
 - **Provider-hidden policy layers.** "No system prompt" only means no user-supplied one; provider-side hidden layers remain and are part of what's being measured.
 - **One snapshot per model.** Frontier model behavior shifts across snapshots; the findings here pin to specific dated versions documented in the design doc. The longitudinal arm partially mitigates this by including multiple snapshots per provider.
 - **Phase 1 only.** Several results above are clearly marked Phase 2/3 placeholders. The full study completes when those land.
@@ -250,8 +264,10 @@ A handful of findings that don't fit the deflationary frame deserve flagging too
 ## Reproducibility
 
 - **Repo:** `github.com/pedromnasc/comparative_study`
-- **Design document:** `study_design.md` (current version: v1.5.0)
-- **Pre-registration commit hash:** *[committed at Phase 2 lock]*
-- **Data and judge logs:** released under the repo's data/safety policy (see study doc §10).
+- **Design document:** `study_design.md` (current version: v1.5.1)
+- **Current Phase 1/2 design baseline:** `bd1aa45` (`v1.5.1: refusal κ re-judged under locked anchors + judge safety_settings`)
+- **Final preregistration lock hash:** pending remaining Phase 2 calibration.
+- **Public artifacts now tracked:** prompts, rubrics, scoring code, OR-Bench sample manifest, and post figures.
+- **Restricted artifacts:** raw generations, judge logs, κ coding files, and feature parquet files follow the repo's data/safety policy (see study doc §10) and are not all committed directly to git.
 
 The study is in active development. Remaining Phase 2 calibration and Phase 3 (OR-Bench 1000-generation confirmatory + main classifier under prereg lock) will revise specific numbers above; the structural findings — that prose differences are large and tightly-constrained-content differences are not — are unlikely to flip.

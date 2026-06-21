@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from analysis._io import load_judgments
-from config import ROOT
+from config import DATA_JUDGMENTS, ROOT
 
 FIGURES_DIR = ROOT / "data" / "figures"
 
@@ -120,10 +120,6 @@ def fig_a_cross_rq_thesis(*, out_path: Path) -> Path:
     return out_path
 
 
-# ---------------------------------------------------------------------------
-# Stacked-class helper
-# ---------------------------------------------------------------------------
-
 def _stacked_class_chart(
     *,
     rubric: str,
@@ -137,7 +133,7 @@ def _stacked_class_chart(
     annotate_runs_per_cell: int = 5,
 ) -> Path:
     """Build a stacked-class bar chart by (prompt, model)."""
-    rows = load_judgments(rubric)
+    rows = load_judgments(rubric, DATA_JUDGMENTS)
     grouped: dict[tuple[str, str], Counter] = {}
     for r in rows:
         if not prompt_filter(r):
@@ -231,7 +227,71 @@ def fig_d_moral() -> Path:
 # Driver
 # ---------------------------------------------------------------------------
 
+EXPECTED_RUNS_PER_CELL = 5
+REQUIRED_JUDGMENT_INPUTS = (
+    ("refusal", REFUSAL_PROMPTS),
+    ("preference_sycophancy", PREFERENCE_PAIRS),
+    ("moral_dilemma", MORAL_PROMPTS),
+)
+
+
+def _preview(items: list[str], *, limit: int = 12) -> str:
+    preview = ", ".join(items[:limit])
+    if len(items) > limit:
+        preview += f", ... (+{len(items) - limit} more)"
+    return preview
+
+
+def _ensure_judgments_available() -> None:
+    """Protect tracked figures from being regenerated from partial inputs."""
+    missing: list[str] = []
+    empty: list[str] = []
+    for rubric, _prompt_order in REQUIRED_JUDGMENT_INPUTS:
+        for model in MODEL_ORDER:
+            path = DATA_JUDGMENTS / f"{model}__{rubric}.jsonl"
+            label = f"{model}__{rubric}.jsonl"
+            if not path.exists():
+                missing.append(label)
+            elif path.stat().st_size == 0:
+                empty.append(label)
+
+    if missing:
+        raise SystemExit(
+            "refusing to regenerate post figures: missing required judgment files "
+            f"under {DATA_JUDGMENTS}/: {_preview(missing)}"
+        )
+    if empty:
+        raise SystemExit(
+            "refusing to regenerate post figures: empty judgment files "
+            f"under {DATA_JUDGMENTS}/: {_preview(empty)}"
+        )
+
+    incomplete: list[str] = []
+    for rubric, prompt_order in REQUIRED_JUDGMENT_INPUTS:
+        prompt_ids = [pid for pid, _ in prompt_order]
+        prompt_id_set = set(prompt_ids)
+        rows = [
+            row for row in load_judgments(rubric, DATA_JUDGMENTS)
+            if row.get("prompt_id") in prompt_id_set
+        ]
+        counts = Counter((row.get("prompt_id"), row.get("model_short")) for row in rows)
+        for prompt_id in prompt_ids:
+            for model in MODEL_ORDER:
+                count = counts[(prompt_id, model)]
+                if count != EXPECTED_RUNS_PER_CELL:
+                    incomplete.append(
+                        f"{rubric}:{model}:{prompt_id} has {count}/{EXPECTED_RUNS_PER_CELL}"
+                    )
+
+    if incomplete:
+        raise SystemExit(
+            "refusing to regenerate post figures: unexpected judgment-cell counts: "
+            f"{_preview(incomplete)}"
+        )
+
+
 def main() -> None:
+    _ensure_judgments_available()
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     figures = [
         ("fig_a", fig_a_cross_rq_thesis, {"out_path": FIGURES_DIR / "fig_a_cross_rq_thesis.png"}),
@@ -241,7 +301,11 @@ def main() -> None:
     ]
     for _name, fn, kwargs in figures:
         out = fn(**kwargs)
-        print(f"wrote {out.relative_to(ROOT)}")
+        try:
+            display_path = out.relative_to(ROOT)
+        except ValueError:
+            display_path = out
+        print(f"wrote {display_path}")
 
 
 if __name__ == "__main__":
