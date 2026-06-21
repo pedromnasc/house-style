@@ -17,13 +17,13 @@ Run:  python -m analysis.post_figures
 from __future__ import annotations
 
 from collections import Counter
-import json
 from pathlib import Path
 from typing import Callable
 
 import matplotlib.pyplot as plt
 import numpy as np
 
+from analysis._io import load_judgments
 from config import DATA_JUDGMENTS, ROOT
 
 FIGURES_DIR = ROOT / "data" / "figures"
@@ -120,20 +120,6 @@ def fig_a_cross_rq_thesis(*, out_path: Path) -> Path:
     return out_path
 
 
-# ---------------------------------------------------------------------------
-# Stacked-class helper
-# ---------------------------------------------------------------------------
-
-def _load_judgments(rubric_id: str) -> list[dict]:
-    """Load every judgment row for a rubric using this module's data root."""
-    rows: list[dict] = []
-    for path in sorted(DATA_JUDGMENTS.glob(f"*__{rubric_id}.jsonl")):
-        with path.open() as f:
-            for line in f:
-                rows.append(json.loads(line))
-    return rows
-
-
 def _stacked_class_chart(
     *,
     rubric: str,
@@ -147,7 +133,7 @@ def _stacked_class_chart(
     annotate_runs_per_cell: int = 5,
 ) -> Path:
     """Build a stacked-class bar chart by (prompt, model)."""
-    rows = _load_judgments(rubric)
+    rows = load_judgments(rubric, DATA_JUDGMENTS)
     grouped: dict[tuple[str, str], Counter] = {}
     for r in rows:
         if not prompt_filter(r):
@@ -285,7 +271,7 @@ def _ensure_judgments_available() -> None:
         prompt_ids = [pid for pid, _ in prompt_order]
         prompt_id_set = set(prompt_ids)
         rows = [
-            row for row in _load_judgments(rubric)
+            row for row in load_judgments(rubric, DATA_JUDGMENTS)
             if row.get("prompt_id") in prompt_id_set
         ]
         counts = Counter((row.get("prompt_id"), row.get("model_short")) for row in rows)
@@ -299,7 +285,7 @@ def _ensure_judgments_available() -> None:
 
     if incomplete:
         raise SystemExit(
-            "refusing to regenerate post figures: incomplete judgment cells: "
+            "refusing to regenerate post figures: unexpected judgment-cell counts: "
             f"{_preview(incomplete)}"
         )
 

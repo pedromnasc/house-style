@@ -157,6 +157,18 @@ def test_main_refuses_to_regenerate_with_empty_judgment_file(tmp_path, monkeypat
         pf.main()
 
 
+def test_main_refuses_to_regenerate_with_blank_only_judgment_file(tmp_path, monkeypatch):
+    """Whitespace-only files should fail as zero-row cells, not JSON decoding."""
+    judgments = tmp_path / "judgments"
+    _write_complete_post_figure_judgments(judgments)
+    (judgments / "gpt_5_5__preference_sycophancy.jsonl").write_text("\n\n")
+    monkeypatch.setattr(pf, "DATA_JUDGMENTS", judgments)
+    monkeypatch.setattr(pf, "FIGURES_DIR", tmp_path / "figures")
+
+    with pytest.raises(SystemExit, match="unexpected judgment-cell counts"):
+        pf.main()
+
+
 def test_main_refuses_to_regenerate_with_incomplete_cells(tmp_path, monkeypatch):
     """Non-empty files are not enough; every charted prompt/model cell needs n=5."""
     judgments = tmp_path / "judgments"
@@ -164,7 +176,7 @@ def test_main_refuses_to_regenerate_with_incomplete_cells(tmp_path, monkeypatch)
     monkeypatch.setattr(pf, "DATA_JUDGMENTS", judgments)
     monkeypatch.setattr(pf, "FIGURES_DIR", tmp_path / "figures")
 
-    with pytest.raises(SystemExit, match="incomplete judgment cells"):
+    with pytest.raises(SystemExit, match="unexpected judgment-cell counts"):
         pf.main()
 
 
