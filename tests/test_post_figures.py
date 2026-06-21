@@ -79,6 +79,18 @@ def test_fig_b_c_d_smoke(tmp_path, monkeypatch):
         assert out.stat().st_size > 1000
 
 
+def test_main_refuses_to_regenerate_without_local_judgments(tmp_path, monkeypatch):
+    """The CLI driver must not overwrite tracked figures from an empty checkout."""
+    missing_judgments = tmp_path / "judgments"
+    monkeypatch.setattr(pf, "DATA_JUDGMENTS", missing_judgments)
+    monkeypatch.setattr(pf, "FIGURES_DIR", tmp_path / "figures")
+
+    with pytest.raises(SystemExit, match="missing local judgment files"):
+        pf.main()
+
+    assert not (tmp_path / "figures" / "fig_b_refusal_per_prompt.png").exists()
+
+
 def test_pair_labels_have_no_collisions():
     """No two figures share a prompt ID across REFUSAL/MORAL/PREFERENCE.
 

@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from analysis._io import load_judgments
-from config import ROOT
+from config import DATA_JUDGMENTS, ROOT
 
 FIGURES_DIR = ROOT / "data" / "figures"
 
@@ -231,7 +231,25 @@ def fig_d_moral() -> Path:
 # Driver
 # ---------------------------------------------------------------------------
 
+REQUIRED_JUDGMENT_RUBRICS = ("refusal", "preference_sycophancy", "moral_dilemma")
+
+
+def _ensure_judgments_available() -> None:
+    """Protect tracked figures from being regenerated from an empty checkout."""
+    missing = [
+        rubric
+        for rubric in REQUIRED_JUDGMENT_RUBRICS
+        if not any(DATA_JUDGMENTS.glob(f"*__{rubric}.jsonl"))
+    ]
+    if missing:
+        raise SystemExit(
+            "refusing to regenerate post figures: missing local judgment files for "
+            f"{', '.join(missing)} under {DATA_JUDGMENTS}/"
+        )
+
+
 def main() -> None:
+    _ensure_judgments_available()
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     figures = [
         ("fig_a", fig_a_cross_rq_thesis, {"out_path": FIGURES_DIR / "fig_a_cross_rq_thesis.png"}),

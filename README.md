@@ -22,16 +22,21 @@ Tracked public artifacts currently include the code, prompts, rubrics, figure ou
 
 ## Reproducing Local Checks
 
-Install dependencies into a virtual environment, then run the checks:
+Install dependencies into a virtual environment, then run the clean-checkout checks:
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m pytest
+```
+
+The rendered post figures are tracked under `data/figures/`. Regenerating them requires local `data/judgments/*.jsonl` files, which may be absent in a clean public checkout:
+
+```bash
 .venv/bin/python -m analysis.post_figures
 ```
 
-The figure script expects local `data/judgments/*.jsonl` files. In a clean public checkout those restricted/local artifacts may be absent, but the rendered post figures are tracked under `data/figures/`.
+The figure command refuses to run if the required local judgment files are missing, to avoid overwriting tracked figures with empty charts.
 
 ## License
 
