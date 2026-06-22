@@ -9,6 +9,7 @@ the registry grows a new prompt, the fixture must enumerate it too.
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
@@ -66,6 +67,41 @@ def test_fig_a_generates_nonempty_file(tmp_path):
     out = pf.fig_a_cross_rq_thesis(out_path=tmp_path / "fig_a.png")
     assert out.exists()
     assert out.stat().st_size > 1000  # PNG header + content
+
+
+def test_fig_a_reads_tracked_results_file():
+    assert pf.STYLOMETRY_RESULTS_PATH.exists()
+    data = json.loads(pf.STYLOMETRY_RESULTS_PATH.read_text())
+    assert data["category"] == "creative_writing"
+    assert "post Figure A" in data["used_by"]
+    assert "post headline stylometry table" in data["used_by"]
+    assert data["responses_per_contrast"] == 60
+    contrasts = data["contrasts"]
+    assert [round(c["balanced_accuracy"], 3) for c in contrasts] == [0.933, 0.867, 0.533]
+    assert [c["is_cross_provider"] for c in contrasts] == [True, True, False]
+
+
+def test_post_headline_table_matches_tracked_results_file():
+    data = json.loads(pf.STYLOMETRY_RESULTS_PATH.read_text())
+    expected = [
+        (
+            c["label"],
+            f"{float(c['balanced_accuracy']):.3f}",
+            c["p_value_display"] + ("" if c["is_cross_provider"] else " (chance)"),
+        )
+        for c in data["contrasts"]
+    ]
+
+    lines = (pf.ROOT / "post.md").read_text().splitlines()
+    header_idx = lines.index("| Contrast | Balanced accuracy | vs chance |")
+    rows = []
+    for line in lines[header_idx + 2:]:
+        if not line.startswith("|"):
+            break
+        cells = [re.sub(r"[*`]", "", cell).strip() for cell in line.strip("|").split("|")]
+        rows.append(tuple(cells))
+
+    assert rows == expected
 
 
 def test_fig_b_c_d_smoke(tmp_path, monkeypatch):

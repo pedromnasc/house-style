@@ -1,0 +1,69 @@
+{
+  "analysis": "coding shared prompt availability",
+  "description": "Availability summary for the shared GPT-5.5 / Claude Opus 4.7 / Claude Opus 4.8 coding comparison reported in post.md.",
+  "source_artifacts": [
+    "data/raw/*.jsonl",
+    "data/judgments/*__coding_*.jsonl"
+  ],
+  "source_artifacts_tracked": false,
+  "models": [
+    "gpt_5_5",
+    "claude_opus_4_7",
+    "claude_opus_4_8"
+  ],
+  "runs_per_prompt_per_model": 5,
+  "shared_prompt_ids": [
+    "c01",
+    "c02",
+    "c03",
+    "c04",
+    "c05",
+    "c06",
+    "c07",
+    "c12"
+  ],
+  "shared_prompt_count": 8,
+  "shared_generation_rows": 120,
+  "shared_judgment_rows": 120,
+  "shared_rubrics": {
+    "c01-c07": "coding_architecture",
+    "c12": "coding_clarification"
+  },
+  "non_shared_fixture_prompt_ids": [
+    "c08",
+    "c09",
+    "c10",
+    "c11"
+  ],
+  "local_non_shared_rows": [
+    {
+      "prompt_id": "c08",
+      "model_short": "claude_opus_4_8",
+      "generation_rows": 5,
+      "judgment_rows": 5,
+      "rubric": "coding_debugging"
+    },
+    {
+      "prompt_id": "c10",
+      "model_short": "claude_opus_4_8",
+      "generation_rows": 5,
+      "judgment_rows": 5,
+      "rubric": "coding_refactoring"
+    },
+    {
+      "prompt_id": "c11",
+      "model_short": "claude_opus_4_8",
+      "generation_rows": 5,
+      "judgment_rows": 5,
+      "rubric": "coding_refactoring"
+    }
+  ],
+  "excluded_multiturn_fixture_ids": [
+    "c09"
+  ],
+  "notes": [
+    "c01-c07 plus c12 are the only coding prompts with n=5 rows for all three reported model arms in the local raw and judged artifacts.",
+    "c08, c10, and c11 have local claude_opus_4_8 add-on rows only; they are excluded from the shared three-arm comparison.",
+    "c09 is a locked multi-turn debugging fixture outside the default single-turn generation runner."
+  ]
+}

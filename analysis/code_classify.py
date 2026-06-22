@@ -10,10 +10,10 @@ Trains on two variants:
                  module/function/class docstrings.
 
 The third variant from §6.7 (correct-only) is a Phase 3 deliverable: the
-spec restricts it to C1-C4 + C8-C11 with ≥10 correct generations per
-(model, task). Phase 2 locks the fixtures and hidden-test cases; Phase 1
-sampled only C1-C7 at n=5 per (model, task), so no correct-only parquet is
-reported yet.
+spec restricts it to C1-C4 + C8/C9/C10/C11 with ≥10 correct generations
+per (model, task). Phase 2 locks the fixtures and hidden-test cases;
+Phase 1 sampled only C1-C7 at n=5 per (model, task), so no correct-only
+parquet is reported yet.
 
 Reads:
   data/code_features_raw.parquet

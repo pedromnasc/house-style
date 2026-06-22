@@ -1,0 +1,40 @@
+{
+  "analysis": "creative-writing stylometry classifier",
+  "description": "Logistic regression on identity-redacted, typography-normalized creative-writing responses with prompt-family-held-out GroupKFold CV.",
+  "category": "creative_writing",
+  "used_by": ["post Figure A", "post headline stylometry table"],
+  "prompt_families": 6,
+  "runs_per_prompt_per_model": 5,
+  "responses_per_contrast": 60,
+  "permutation_iterations": 200,
+  "contrasts": [
+    {
+      "label": "GPT-5.5 vs Claude Opus 4.8",
+      "models": ["gpt_5_5", "claude_opus_4_8"],
+      "balanced_accuracy": 0.933,
+      "fold_balanced_accuracy": [0.9, 1.0, 1.0, 1.0, 0.8, 0.9],
+      "p_value": 0.0,
+      "p_value_display": "p < 0.005",
+      "is_cross_provider": true
+    },
+    {
+      "label": "GPT-5.5 vs Claude Opus 4.7",
+      "models": ["gpt_5_5", "claude_opus_4_7"],
+      "balanced_accuracy": 0.867,
+      "fold_balanced_accuracy": [0.9, 1.0, 0.8, 1.0, 1.0, 0.5],
+      "p_value": 0.0,
+      "p_value_display": "p < 0.005",
+      "is_cross_provider": true
+    },
+    {
+      "label": "Claude Opus 4.7 vs Claude Opus 4.8",
+      "figure_label": "Claude Opus 4.7 vs Claude Opus 4.8\n(within-provider check)",
+      "models": ["claude_opus_4_7", "claude_opus_4_8"],
+      "balanced_accuracy": 0.533,
+      "fold_balanced_accuracy": [0.2, 0.5, 0.7, 0.5, 0.7, 0.6],
+      "p_value": 0.285,
+      "p_value_display": "p = 0.285",
+      "is_cross_provider": false
+    }
+  ]
+}
