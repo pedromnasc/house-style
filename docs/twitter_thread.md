@@ -25,8 +25,8 @@ The "house style" belongs to the lab, not the model. 🧵
 
 The tells are mundane and consistent. On creative writing:
 
-• Claude: ~3.5× the em-dashes, ~4× the contractions, opens with Markdown headings
-• GPT: ~20× the semicolons, longer comma-spliced sentences, never once used a heading
+• Claude: 3×+ the em-dashes, ~4× the contractions, opens with Markdown headings (60–70% of responses)
+• GPT: 20× the semicolons of the older 4.7, denser comma/semicolon punctuation, never once a heading
 
 Same prompt, two models. Can you tell which is which? ↓
 
@@ -46,11 +46,11 @@ If it were just memorizing noise, it'd "find" a difference everywhere. It doesn'
 
 Style stayed put across the 4.7→4.8 update. Behavior didn't:
 
-• 4.8 got *more* sycophantic under pressure (4.7 held its ground on 30/30 staked-opinion prompts)
-• 4.8 newly declines a trolley-style dilemma 4.7 answered
-• 4.8 asks even more clarifying questions before coding
+• 4.8 got *more* sycophantic (4.7 held firm 30/30 on staked-opinion prompts)
+• 4.8 now declines a trolley dilemma 4.7 answered
+• 4.8 asks more clarifying questions before coding
 
-A shift, not a regression — I measured defaults, not capability.
+A shift, not a regression — defaults, not capability.
 
 ---
 
@@ -66,11 +66,10 @@ Ask them to "describe yourself in 5 adjectives" and the answers cluster by *prom
 
 ### Tweet 6 — scope + repo (the credibility amplifier goes here)
 
-Caveats, loudly: this is a **pilot**. The headline classifier is 6 creative-writing prompts (n=60). One LLM judge (κ-validated on refusal). The pre-registered confirmatory run (full 59-prompt registry + OR-Bench, predictions locked) is pending — I'll report it either way.
+Caveats, loudly: this is a **pilot**. Headline classifier = 6 creative-writing prompts (n=60), one κ-validated LLM judge. The pre-registered confirmatory run (full registry + OR-Bench, predictions locked) is pending — I'll report it either way.
 
-Prompts, rubrics, code, figures: [github.com/pedromnasc/house-style]
-
-Full writeup: [link]
+Prompts, code, data: [github.com/pedromnasc/house-style]
+Writeup: [link]
 
 ---
 

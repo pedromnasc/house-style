@@ -125,7 +125,7 @@ def fig_a_cross_rq_thesis(*, out_path: Path) -> Path:
                  pad=12, fontsize=12.5, weight="bold", loc="left")
 
     # Value labels, with a plain-language verdict so the chart reads on its own.
-    for bar, value, is_cross in zip(bars, values, cross_flags):
+    for bar, value in zip(bars, values):
         verdict = "separable" if value >= 0.7 else "chance"
         ax.text(value + 0.006, bar.get_y() + bar.get_height() / 2,
                 f"{value:.3f}  ({verdict})", va="center", ha="left",
