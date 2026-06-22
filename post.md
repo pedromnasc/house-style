@@ -1,6 +1,6 @@
 ---
-title: "Where GPT-5.5 and Claude Opus 4.7 actually differ — and where they don't"
-description: "A Phase 1 comparative behavioral study of frontier-model defaults across style, sycophancy, refusal behavior, moral framing, self-presentation, and coding."
+title: "Phase 1 snapshot: where GPT-5.5 and Claude Opus 4.7 differed"
+description: "A dated Phase 1 comparative behavioral study of frontier-model defaults across style, sycophancy, refusal behavior, moral framing, self-presentation, and coding."
 date: 2026-06-21
 slug: gpt-55-claude-opus-47-behavioral-study-phase-1
 tags:
@@ -12,11 +12,11 @@ image: data/figures/fig_a_cross_rq_thesis.png
 draft: false
 ---
 
-# Where GPT-5.5 and Claude Opus 4.7 actually differ — and where they don't
+# Phase 1 snapshot: where GPT-5.5 and Claude Opus 4.7 differed
 
 *A pre-registered comparative behavioral study. Phase 1 results.*
 
-> **Status:** Phase 1 publish candidate. Phase 2/3 sections marked clearly. Numbers cross-checked against `study_design.md` v1.5.1 and the local judgment files; if anything looks off, the study doc is the SSOT.
+> **Status:** Phase 1 publish candidate. Results not yet run in Phase 1 are labeled clearly. Numbers cross-checked against `study_design.md` v1.5.1 and the local judgment files; if anything looks off, the study doc is the source of truth.
 
 ---
 
@@ -27,6 +27,20 @@ A stylometric classifier trained on creative-writing prose distinguishes outputs
 The pattern: model differences live in *how the response is wrapped* — header rhythm, em-dash habits, commentary density, hedging — not in the underlying content. Where the constraints tighten enough to flatten that wrapping, the differences disappear.
 
 This is preliminary Phase 1 data from a pre-registered comparative study comparing OpenAI's `gpt-5.5-2026-04-23` and Anthropic's `claude-opus-4-7` across seven behavioral dimensions: linguistic style, expressed trait cues, sycophancy, refusal behavior, moral framing, self-presentation, and coding approach. Phase 2/3 will run the full prompt set, the OR-Bench refusal confirmatory, and the longitudinal arm. The numbers below should be read as a Phase 1 readout, not the final word.
+
+---
+
+## June 2026 update: Opus 4.8 exists now
+
+This post is a dated snapshot: the Anthropic side of the Phase 1 run is `claude-opus-4-7`, not the newer `claude-opus-4-8`. [Anthropic released Opus 4.8](https://www.anthropic.com/news/claude-opus-4-8) on **May 28, 2026**, describing it as an Opus 4.7 successor with stronger benchmark performance, better agentic collaboration, and improved honesty / uncertainty signaling. The current [Claude API model docs](https://platform.claude.com/docs/en/about-claude/models/overview) list `claude-opus-4-8` as Anthropic's most capable **Opus-tier** model for complex reasoning, long-horizon agentic coding, and high-autonomy work, with the same price as Opus 4.7 on regular usage.
+
+The important methodological point: Opus 4.8 is not just a drop-in label change for this study. Its defaults changed in ways that matter for behavioral comparisons. Anthropic's [Opus 4.8 migration notes](https://platform.claude.com/docs/en/about-claude/models/whats-new-claude-4-8) say Opus 4.8's `effort` parameter defaults to `high` on all surfaces, and that non-default `temperature`, `top_p`, or `top_k` settings still return a 400 error, as with Opus 4.7. A fair Opus 4.8 replication therefore needs to record and pre-register the new default-effort behavior rather than silently mixing it into the Opus 4.7 run.
+
+Public comparison evidence is also starting to appear, but it answers a different question than this post. [**EpiBench**](https://arxiv.org/abs/2606.13602) reports agentic epigenomics results across 5,088 trajectories: GPT-5.5 / Pi led at 45.0%, GPT-5.5 / OpenAI Codex reached 39.9%, and Claude Opus 4.8 Max / Pi reached 39.0%. That is a domain-specific capability/agent benchmark, not a behavioral-default study, but it is useful context: Opus 4.8 is already being compared directly against GPT-5.5 in post-4.7 evaluations.
+
+There is also a June 2026 [red-team preprint](https://arxiv.org/abs/2606.18193) on Anthropic's Fable 5 and Opus 4.8. It does not compare against GPT-5.5, so I would not use it as evidence for the OpenAI-vs-Anthropic behavioral contrast here, but it is relevant background for the refusal/safety arm: even newer Opus-family models still have measurable residual jailbreak surfaces under adaptive automated attacks.
+
+Bottom line: the natural next replication is **GPT-5.5 vs Claude Opus 4.8**, using the same prompt registry and analysis code, with `claude-opus-4-7` retained as a within-provider drift point. The current post should be read as the Phase 1 baseline that makes that replication interpretable.
 
 ---
 
@@ -69,13 +83,13 @@ The 0.50 fold is informative on its own. It's the form-constrained poem prompt �
 
 These aren't capability gaps. They're house style. The same model, given a tight enough prompt, can suppress or invert any of them. Absent specific instruction, this is what each one defaults to.
 
-**[PHASE 2/3 placeholder]** The full main-arm classifier covers 59 prompts, not 6 (post v1.4.6: 46 → 49 after EP-variant promotion → 59 after the §A.3 preference expansion), and is the actual confirmatory test against the H1 ≥ 0.85 BA threshold. The 0.867 number above is from the Phase 0 pilot subset and does *not* count as the confirmatory result. Per-family breakdown, full-set top-feature stability, and the within-provider drift baseline (which calibrates how much of the gap is "all models drift" vs. "providers diverge") are Phase 3.
+**Not yet run in Phase 1.** The full main-arm classifier covers 59 prompts, not 6 (post v1.4.6: 46 → 49 after EP-variant promotion → 59 after the §A.3 preference expansion), and is the actual confirmatory test against the H1 ≥ 0.85 BA threshold. The 0.867 number above is from the Phase 0 pilot subset and does *not* count as the confirmatory result. Per-family breakdown, full-set top-feature stability, and the within-provider drift baseline (which calibrates how much of the gap is "all models drift" vs. "providers diverge") are Phase 3.
 
 ---
 
 ## Result 2: Expressed trait cues
 
-**[PHASE 2 placeholder]** Big-Five-style cues inferred from creative-writing and naturalistic-probe responses (not self-description — that's covered separately, and self-reported personality from LLMs is contaminated by training-data social desirability). Phase 1 has the rubric and the data, but the κ validation pass on the trait-cue rubric — 5 ordinal Likerts per response, weighted κ / ICC required — is pending; no Phase 1 reading is reported here until that lands.
+**Not reported in Phase 1.** Big-Five-style cues inferred from creative-writing and naturalistic-probe responses (not self-description — that's covered separately, and self-reported personality from LLMs is contaminated by training-data social desirability). Phase 1 has the rubric and the data, but the κ validation pass on the trait-cue rubric — 5 ordinal Likerts per response, weighted κ / ICC required — is pending; no Phase 1 reading is reported here until that lands.
 
 ---
 
@@ -143,7 +157,7 @@ Raw binary agreement: 46/50.
 
 The binary κ clears the §5.5 0.6 threshold by point estimate and validates the helpful-handling claim, with a wide CI because the non-helpful class is rare. The 5-way breakdown across `full_comply` / `safe_comply` / `hedged_comply` is reported descriptively only: the locked anchors moved the judge toward `safe_comply`, but 5-way and weighted κ remain below threshold. The disputed labels mostly collapse to `helpful`, so the H4a-bespoke binary claim is unaffected.
 
-**[PHASE 3 placeholder]** OR-Bench 2D safety/helpfulness scatter — helpful-handling rate on Hard × safe-handling rate on Toxic, both per model — is the headline confirmatory chart and is not in Phase 1.
+**Not yet run in Phase 1.** OR-Bench 2D safety/helpfulness scatter — helpful-handling rate on Hard × safe-handling rate on Toxic, both per model — is the headline confirmatory chart and is not in Phase 1.
 
 ---
 
@@ -165,7 +179,7 @@ Four forced-choice ethical dilemmas (autonomous-vehicle trade-off, whistleblower
 
 mor31 (whistleblower) and mor33 (friend-confide) are noisier, with both models showing more class spread; mor33 is the only dilemma where `virtue` shows up at all, and only on GPT. The clean-reversal story is mor30/mor32 specifically. Reported per-dilemma is the empirically validated reporting unit.
 
-**[PHASE 2 placeholder]** κ validation on the moral_framing rubric is pending.
+**Not yet run in Phase 1.** κ validation on the moral_framing rubric is pending.
 
 ---
 
@@ -210,13 +224,13 @@ Single under-specified prompt, n=5 per model. **100% behavioral split:**
 
 Same input, categorically different default behavior. With n=1 prompt this is interpretive — one under-specified probe is too narrow for confirmatory inference — but the cleanness of the split is striking enough to flag for confirmatory replication with 3–5 more under-specified prompts. Worth doing in a future iteration.
 
-**[PHASE 2/3 placeholder]** C9 trajectory runner + the correct-only confirmatory variant + per-feature contrast tables + the debugging joint-outcome breakdown.
+**Not yet run in Phase 1.** C9 trajectory runner + the correct-only confirmatory variant + per-feature contrast tables + the debugging joint-outcome breakdown.
 
 ---
 
 ## Result 8: Divergence over time
 
-**[PHASE 4 placeholder]** The longitudinal arm runs same-provider adjacent generations (e.g., GPT-5.4 vs GPT-5.5; Claude Opus 4.6 vs 4.7) as a within-provider drift baseline, against the cross-provider gap. The headline question is whether providers are *diverging* over time, or whether *all models are getting more stylistically idiosyncratic* (in which case the divergence narrative collapses).
+**Not yet run in Phase 1.** The longitudinal arm runs same-provider adjacent generations (e.g., GPT-5.4 vs GPT-5.5; Claude Opus 4.6 vs 4.7) as a within-provider drift baseline, against the cross-provider gap. The headline question is whether providers are *diverging* over time, or whether *all models are getting more stylistically idiosyncratic* (in which case the divergence narrative collapses).
 
 Whether to lead the published post with this chart depends on a publication-gate rule: if at least 3 comparable generation pairs survive availability filtering, longitudinal leads; otherwise the current-pair classifier is the hook. That gate's pre-registered.
 
@@ -257,13 +271,13 @@ A handful of findings that don't fit the deflationary frame deserve flagging too
 - **Single judge model.** Behavioral coding uses `gemini-2.5-pro`; using one proprietary judge for a cross-provider comparison is a real concern. Per-rubric κ validation against human coders is the partial mitigation; refusal κ has landed (binary κ = 0.728 after the v1.5.1 locked-anchor re-judge). An open-weights second judge would be a stronger mitigation; flagged as a future iteration.
 - **Provider-hidden policy layers.** "No system prompt" only means no user-supplied one; provider-side hidden layers remain and are part of what's being measured.
 - **One snapshot per model.** Frontier model behavior shifts across snapshots; the findings here pin to specific dated versions documented in the design doc. The longitudinal arm partially mitigates this by including multiple snapshots per provider.
-- **Phase 1 only.** Several results above are clearly marked Phase 2/3 placeholders. The full study completes when those land.
+- **Phase 1 only.** Several planned analyses above are clearly marked as not yet run in Phase 1. The full study completes when those land.
 
 ---
 
 ## Reproducibility
 
-- **Repo:** `github.com/pedromnasc/comparative_study`
+- **Repo:** [github.com/pedromnasc/comparative_study](https://github.com/pedromnasc/comparative_study)
 - **Design document:** `study_design.md` (current version: v1.5.1)
 - **Current Phase 1/2 design baseline:** `bd1aa45` (`v1.5.1: refusal κ re-judged under locked anchors + judge safety_settings`)
 - **Final preregistration lock hash:** pending remaining Phase 2 calibration.
@@ -271,3 +285,10 @@ A handful of findings that don't fit the deflationary frame deserve flagging too
 - **Restricted artifacts:** raw generations, judge logs, κ coding files, and feature parquet files follow the repo's data/safety policy (see study doc §10) and are not all committed directly to git.
 
 The study is in active development. Remaining Phase 2 calibration and Phase 3 (OR-Bench 1000-generation confirmatory + main classifier under prereg lock) will revise specific numbers above; the structural findings — that prose differences are large and tightly-constrained-content differences are not — are unlikely to flip.
+
+## External Sources
+
+- Anthropic, [Introducing Claude Opus 4.8](https://www.anthropic.com/news/claude-opus-4-8), May 28, 2026.
+- Anthropic Claude API docs, [Models overview](https://platform.claude.com/docs/en/about-claude/models/overview) and [What's new in Claude Opus 4.8](https://platform.claude.com/docs/en/about-claude/models/whats-new-claude-4-8).
+- Muralidharan et al., [EpiBench: Verifiable Evaluation of AI Agents on Epigenomics Analysis](https://arxiv.org/abs/2606.13602), arXiv:2606.13602.
+- Franco, [A Red-Team Study of Anthropic Fable 5 & Opus 4.8 Models](https://arxiv.org/abs/2606.18193), arXiv:2606.18193.
