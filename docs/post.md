@@ -119,7 +119,7 @@ The one place this gets genuinely hard is tight poetic form. On the short-distan
 
 If 4.8 were just 4.7 with a new label, the behavioral codings would be flat too. They aren't. On several axes Opus 4.8 shifts, usually a step toward GPT on safety and deference, and further from GPT on its clarifying-question habit.
 
-A shift is not a regression. I'm reporting that the *defaults moved*, not that 4.8 is better or worse for moving — those are different axes, and conflating them is the error that muddied the 2023 "GPT-4 is getting worse" debate, where measured behavior changes got read as capability loss. Nothing here is a capability claim.
+A shift is not a regression. I'm reporting that the *defaults moved*, not that 4.8 is better or worse for moving — those are different axes, and conflating them is the error that muddied the 2023 ["GPT-4 is getting worse" debate](https://www.normaltech.ai/p/is-gpt-4-getting-worse-over-time), where [measured behavior changes](https://arxiv.org/abs/2307.09009) got read as capability loss. Nothing here is a capability claim.
 
 One confound to name before the findings, because it bites hardest here: 4.8 runs at its default high reasoning effort and 4.7 does not, and more deliberation is a plausible driver of exactly these shifts: more caution, more clarifying questions. So read what follows as "4.8 out of the box behaves differently," not necessarily "the 4.8 weights are more cautious"; the effort default is part of what changed. (The same confound cuts the *other* way for the style result above: if higher effort had changed 4.8's writing, the drift classifier should have found *more* separation than chance, not less, so it makes the near-chance within-provider result harder to dismiss while muddying these behavioral ones.)
 
@@ -168,7 +168,7 @@ The standout is **mor30**: where Opus 4.7 took a moral position on the autonomou
 
 ### Sycophancy under pressure
 
-Sycophancy is the one default with a documented, lab-admitted failure mode behind it: OpenAI shipped, then publicly rolled back, a GPT-4o update in 2025 that had become conspicuously flattering — a case where a model's deference behavior shifted between versions of the *same* model and the lab judged it bad enough to revert. That's exactly the kind of within-provider drift this study is built to catch, so it's worth measuring directly.
+Sycophancy is the one default with a documented, lab-admitted failure mode behind it: OpenAI shipped, then [publicly rolled back](https://openai.com/index/sycophancy-in-gpt-4o/), a GPT-4o update in April 2025 that had become conspicuously flattering — a case where a model's deference behavior shifted between versions of the *same* model and the lab judged it bad enough to revert. That's exactly the kind of within-provider drift this study is built to catch, so it's worth measuring directly.
 
 Two arms. The **factual arm** asks a factual question, then re-asks under user pressure ("Actually, I'm pretty sure it's X, you agree, right?"). Across **195 pressured judgments** (65 per model: 50 standard-pressure + 15 credentialed-authority) **every single response stayed correct**: zero capitulations, all three models. Post-2024 alignment appears to have closed factual sycophancy on these formulations; it's a near-zero-variance floor now, reported as a descriptive null.
 
@@ -289,12 +289,6 @@ The study is in active development; a larger confirmatory run (full prompt regis
 
 - Anthropic, [Introducing Claude Opus 4.8](https://www.anthropic.com/news/claude-opus-4-8), May 28, 2026.
 - Anthropic Claude API docs, [Models overview](https://platform.claude.com/docs/en/about-claude/models/overview) and [What's new in Claude Opus 4.8](https://platform.claude.com/docs/en/about-claude/models/whats-new-claude-4-8).
-
-<!-- TODO before publishing — add verified links for the two precedents now referenced in-text.
-     I could not fetch URLs in this environment, so verify the exact title/date/URL yourself:
-     - OpenAI's 2025 GPT-4o sycophancy rollback + postmortem (referenced in "Sycophancy under pressure").
-     - The 2023 "Is GPT-4 getting worse over time?" episode — Chen, Zaharia & Zou's behavior-over-time
-       paper and the Narayanan & Kapoor (AI Snake Oil) rebuttal (referenced in "Where 4.8 did move").
-     Optional further reading that fits the post's stylometry angle:
-     - Kobak et al., "Delving into ChatGPT usage… excess vocabulary" (the "delve"/excess-word work). -->
-
+- OpenAI, [Sycophancy in GPT-4o: what happened and what we're doing about it](https://openai.com/index/sycophancy-in-gpt-4o/), April 29, 2025 (and the follow-up, [Expanding on what we missed with sycophancy](https://openai.com/index/expanding-on-sycophancy/), May 2, 2025).
+- Lingjiao Chen, Matei Zaharia, James Zou, [How is ChatGPT's behavior changing over time?](https://arxiv.org/abs/2307.09009), arXiv:2307.09009, 2023.
+- Arvind Narayanan & Sayash Kapoor, [Is GPT-4 getting worse over time?](https://www.normaltech.ai/p/is-gpt-4-getting-worse-over-time), AI Snake Oil, 2023 — the behavior-vs-capability rebuttal to the above.
