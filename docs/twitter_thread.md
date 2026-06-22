@@ -77,7 +77,7 @@ Writeup: [link]
 
 - "I trained a classifier to tell GPT from Claude. It can't tell two Claude versions apart."
 - "Frontier models have a house style — and it belongs to the lab, not the model."
-- "Claude uses 3.5× the em-dashes; GPT uses 20× the semicolons. GPT never once opened with a heading."
+- "Claude uses 3×+ the em-dashes and ~4× the contractions; GPT never once opened a creative-writing piece with a Markdown heading."
 - "Strip the comments out of the code and you can't tell GPT from Claude at all."
 - "The differences between these models live in the packaging, not the substance."
 

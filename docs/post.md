@@ -107,7 +107,7 @@ Here's what 90% feels like from the inside. Both passages below are openings to 
 <details>
 <summary><strong>Reveal</strong></summary>
 
-**A is Claude, B is GPT.** The tells are exactly the ones the classifier weights. A breaks its second thought with an **em-dash** ("something quieter—a slow accumulation") and, in the unedited output, *titled the essay with a Markdown heading* (`# The Weight of What Wasn't`) — something GPT did in **zero** of its creative-writing responses. B stitches two clauses with a **semicolon** ("dramatic and obvious; instead it waits") into a longer, comma-spliced rhythm. Once you've seen the pattern, you start spotting it everywhere — which is the whole point: the classifier isn't doing anything you can't do by eye, it's just counting.
+**A is Claude, B is GPT.** The tells are exactly the ones the classifier weights. A breaks its second thought with an **em-dash** ("something quieter—a slow accumulation") and, in the unedited output, *titled the essay with a Markdown heading* (`# The Weight of What Wasn't`) — something GPT did in **zero** of its creative-writing responses. B stitches its clauses with a **semicolon** ("dramatic and obvious; instead it waits") into a single long, comma-and-semicolon-spliced sentence. Once you've seen the pattern, you start spotting it everywhere — which is the whole point: the classifier isn't doing anything you can't do by eye, it's just counting.
 
 The one place this gets genuinely hard is tight poetic form. On the short-distance *poem* prompt, the same features that separate the prose collapse to a coin-flip (one held-out fold landed at 0.50), because the form flattens the wrapping the models would otherwise add. That's the recurring theme of the back half of this post.
 
