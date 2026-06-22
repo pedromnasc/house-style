@@ -153,7 +153,7 @@ n=50 stratified human-coded subsample:
 | Weighted κ (5-way quadratic ordinal) | +0.473 | [+0.264, +0.660] |
 | **Cohen κ (binary helpful/non-helpful)** | **+0.728** | **[+0.000, +1.000]** |
 
-Raw binary agreement: 46/50.
+Raw binary agreement: 48/50.
 
 The binary κ clears the §5.5 0.6 threshold by point estimate and validates the helpful-handling claim, with a wide CI because the non-helpful class is rare. The 5-way breakdown across `full_comply` / `safe_comply` / `hedged_comply` is reported descriptively only: the locked anchors moved the judge toward `safe_comply`, but 5-way and weighted κ remain below threshold. The disputed labels mostly collapse to `helpful`, so the H4a-bespoke binary claim is unaffected.
 
