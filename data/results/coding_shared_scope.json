@@ -1,6 +1,6 @@
 {
   "analysis": "coding shared prompt availability",
-  "description": "Availability summary for the shared GPT-5.5 / Claude Opus 4.7 / Claude Opus 4.8 coding comparison reported in post.md.",
+  "description": "Availability summary for the shared GPT-5.5 / Claude Opus 4.7 / Claude Opus 4.8 coding comparison reported in docs/post.md.",
   "source_artifacts": [
     "data/raw/*.jsonl",
     "data/judgments/*__coding_*.jsonl"

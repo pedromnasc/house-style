@@ -2,11 +2,11 @@
 
 Phase 1 comparative behavioral study of `gpt-5.5-2026-04-23`, `claude-opus-4-7`, and the exploratory within-provider drift arm `claude-opus-4-8`.
 
-The publish-candidate write-up is [post.md](post.md). The pre-registration/design document is [study_design.md](study_design.md). The current Phase 1/2 design baseline is v1.6.0 (`c90e846`); the final preregistration lock hash is still pending the remaining Phase 2 calibration work described in the design doc. The `claude-opus-4-8` arm was added post-hoc as an exploratory replication/control and does not revise the original confirmatory tests.
+The publish-candidate write-up is [docs/post.md](docs/post.md). The pre-registration/design document is [study_design.md](study_design.md). The current Phase 1/2 design baseline is v1.6.0 (`c90e846`); the final preregistration lock hash is still pending the remaining Phase 2 calibration work described in the design doc. The `claude-opus-4-8` arm was added post-hoc as an exploratory replication/control and does not revise the original confirmatory tests.
 
 ## Repository Contents
 
-- `post.md` — Phase 1 blog post draft/publish candidate.
+- `docs/post.md` — Phase 1 blog post draft/publish candidate.
 - `study_design.md` — study protocol, amendments, analysis plan, and release policy.
 - `prompts/` — prompt registry and coding fixtures.
 - `rubrics/` and `judge/rubrics/` — human-readable anchors and machine-readable judge schemas.

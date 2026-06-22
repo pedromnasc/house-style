@@ -1,4 +1,4 @@
-"""Post figures for `post.md` — Phase 1 plots.
+"""Post figures for `docs/post.md` — Phase 1 plots.
 
 Generates four figures into `data/figures/`:
   - fig_a_cross_rq_thesis.png       (3-bar headline thesis chart)
