@@ -19,8 +19,6 @@ draft: false
 
 *A pilot comparative behavioral study of GPT-5.5 vs Claude Opus 4.7 and 4.8. I trained a classifier to tell GPT from Claude by writing style alone — it works about 90% of the time. Turn it on two versions of Claude and it drops to chance.*
 
-*Disclosure: I have no affiliation with OpenAI or Anthropic. This is independent research.*
-
 ---
 
 ## TL;DR
