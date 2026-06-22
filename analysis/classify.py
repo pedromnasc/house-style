@@ -110,6 +110,15 @@ def main(argv: list[str] | None = None) -> None:
             df = _select_pair(df, args.pair)
         except ValueError as exc:
             parser.error(str(exc))
+    else:
+        # Binary classifier. With >2 models in the parquet a no-pair run would
+        # be a 3-class CV — not the intended comparison. Require an explicit pair.
+        models = sorted(df["model_short"].unique())
+        if len(models) > 2:
+            parser.error(
+                f"features.parquet has {len(models)} models {models}; this is a binary "
+                f"classifier — pass --pair MODEL_A,MODEL_B (e.g. --pair gpt_5_5,claude_opus_4_8)"
+            )
 
     X, y, groups = _xy_groups(df)
 

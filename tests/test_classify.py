@@ -25,6 +25,24 @@ def test_select_pair_filters_models_and_keeps_only_shared_families():
     assert "cw_distance" not in set(out["prompt_family_id"])
 
 
+def test_main_requires_pair_when_more_than_two_models(monkeypatch, tmp_path):
+    """With 3 models in features.parquet and no --pair, the binary classifier
+    must refuse (SystemExit) rather than run a 3-class CV."""
+    df = pd.DataFrame([
+        {"model_short": m, "prompt_family_id": "cw_regret", "model_label": m}
+        for m in ("claude_opus_4_7", "claude_opus_4_8", "gpt_5_5")
+    ])
+    parquet = tmp_path / "features.parquet"
+    df.to_parquet(parquet)
+    monkeypatch.setattr(classify, "FEATURES_PATH", parquet)
+    try:
+        classify.main([])
+    except SystemExit:
+        pass
+    else:
+        raise AssertionError("expected SystemExit when >2 models present without --pair")
+
+
 def test_select_pair_rejects_unknown_model_short():
     df = pd.DataFrame([{"model_short": "gpt_5_5", "prompt_family_id": "cw_regret", "model_label": "x"}])
     try:

@@ -19,7 +19,9 @@ Reads:
   data/code_features_raw.parquet
   data/code_features_stripped.parquet
 
-Run: python -m analysis.code_classify
+Run: python -m analysis.code_classify --pair gpt_5_5,claude_opus_4_8
+(--pair is required once the parquet holds more than two model arms; with
+exactly two it can be omitted.)
 """
 from __future__ import annotations
 
@@ -157,6 +159,18 @@ def main(argv: list[str] | None = None) -> None:
             df = _select_pair(df, args.pair)
             print(f"[pair {args.pair} | families both-present: "
                   f"{sorted(df['prompt_family_id'].unique())}]")
+        else:
+            # H7 is a binary comparison. With >2 models a no-pair run would be a
+            # 3-class CV with single-model families in the folds — not the
+            # intended test. Force an explicit pair instead of reporting a
+            # misleading score.
+            models = sorted(df["model_short"].unique())
+            if len(models) > 2:
+                parser.error(
+                    f"{path.name} has {len(models)} models {models}; the H7 classifier is a "
+                    f"binary comparison — pass --pair MODEL_A,MODEL_B "
+                    f"(e.g. --pair gpt_5_5,claude_opus_4_8)"
+                )
         evaluate_variant(name, df)
 
 
