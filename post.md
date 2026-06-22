@@ -20,7 +20,7 @@ draft: false
 
 ## TL;DR
 
-Train a classifier on ~25 stylometric features of creative-writing prose and it separates OpenAI's GPT-5.5 from Anthropic's Claude with **87–93% balanced accuracy** — clearly, repeatably, above chance.
+Train a classifier on ~25 stylometric features of creative-writing prose and it separates OpenAI's GPT-5.5 from Anthropic's Claude with **87–93% balanced accuracy** — clearly above chance, on a pilot-scale set (six prompts; details and caveats below).
 
 Now point the same classifier at the two *Anthropic* models — Opus 4.7 and the newer Opus 4.8 — and it lands at **53%: chance.** The two Claude versions are stylometrically indistinguishable from each other, while both are sharply distinct from GPT.
 
@@ -60,6 +60,8 @@ The only way to answer that is a **within-provider control** — compare two sna
 
 Logistic regression on ~25 stylometric features of identity-redacted, typography-normalized creative-writing responses, cross-validated with prompt families held out so the classifier can't memorize per-prompt vocabulary. Six creative-writing prompts × n=5 = 60 generations per contrast.
 
+A scale caveat up front, because the whole post leans on this: six prompt families means six leave-one-out folds of ten samples each — pilot scale. This is the creative-writing slice, **not** the pre-registered confirmatory classifier (the full ~50-prompt registry), which is the real test and hasn't been run yet. The label-permutation null and the within-provider control below are what make these numbers more than noise, but read them as strong-but-preliminary, not settled.
+
 ![Creative-writing style separability for three model contrasts.](data/figures/fig_a_cross_rq_thesis.png)
 *Figure: balanced accuracy of the stylometric classifier on three contrasts, prompt-family-held-out CV. The two cross-provider contrasts sit near 0.9; the within-Anthropic contrast (4.7 vs 4.8) sits at chance. The provider gap is large; the version gap is not there.*
 
@@ -80,6 +82,8 @@ The per-fold breakdown holds a preview of the larger pattern. In the GPT-vs-4.7 
 ## Where 4.8 *did* move: behavior
 
 If 4.8 were just 4.7 with a new label, the behavioral codings would be flat too. They aren't. On several axes Opus 4.8 shifts — usually a step toward GPT on safety and deference, and further from GPT on its clarifying-question habit.
+
+One confound to name before the findings, because it bites hardest here: 4.8 runs at its default high reasoning effort and 4.7 does not, and more deliberation is a plausible driver of exactly these shifts — more caution, more clarifying questions. So read what follows as "4.8 out of the box behaves differently," not necessarily "the 4.8 weights are more cautious"; the effort default is part of what changed. (The same confound cuts the *other* way for the style result above — if higher effort had changed 4.8's writing, the drift classifier should have found *more* separation than chance, not less — so it strengthens the stable-style finding while muddying these behavioral ones.)
 
 ### Refusal behavior
 
@@ -211,7 +215,8 @@ The handful of findings that *don't* fit the wrapping frame are exactly the ones
 - **Social-desirability bias.** Partially mitigated by indirect probing (creative writing, naturalistic probes), not eliminated. The self-description result — clustering by prompt, not model — is itself consistent with self-report being unreliable as a personality probe.
 - **Defaults only.** No system prompt, default reasoning/effort. Adversarial framing, custom system prompts, and agentic harnesses are out of scope. Opus 4.8 runs at its default high effort, disclosed rather than matched to 4.7 — a fair-comparison caveat for the within-provider contrast.
 - **Single judge model.** Behavioral coding uses `gemini-2.5-pro`; one proprietary judge for a cross-provider comparison is a real concern. Per-rubric human-κ validation is the partial mitigation, complete so far only for refusal (binary κ = 0.728). An open-weights second judge would be stronger.
-- **Small bespoke sets.** Refusal (8 prompts), preference (6 pairs), moral (4 dilemmas), and the C12 probe (1 prompt) are interpretive, not inferential. The stylometric and self-description results are the quantitatively load-bearing ones; the bespoke behavioral codings are directional.
+- **Pilot scale, throughout.** Every quantitative result here is small-n: the stylometry classifier is 6 creative-writing prompts, the self-description clustering is 4 prompts, and the bespoke behavioral sets are 8 / 6 / 4 prompts at n=5. The classifier and clustering analyses are the most rigorous on offer (prompt-family-held-out CV, permutation nulls, a within-provider control), but they are **not** the pre-registered confirmatory tests — the full-registry classifier (~50 prompts) and the OR-Bench refusal run are pending and can move the numbers. The bespoke behavioral codings are directional, not inferential. Treat the whole post as strong-but-preliminary.
+- **Multiple comparisons.** Three stylometry and six code-classifier contrasts are reported without a multiple-comparison correction; the two significant stylometry results survive a Bonferroni adjustment and every other contrast is a reported null, so no conclusion turns on it — but it's worth stating.
 - **Snapshots.** Findings pin to specific dated versions; the 4.7-vs-4.8 contrast is a single drift sample, not a trend.
 - **Opus 4.8 added post-hoc.** The GPT/4.7 arms were collected under the locked pre-registration; the Opus 4.8 arm was added after its May 2026 release as an exploratory replication, using the same prompt registry and analysis code. It is reported as such.
 
@@ -224,6 +229,7 @@ The handful of findings that *don't* fit the wrapping frame are exactly the ones
 - **Models:** `gpt-5.5-2026-04-23`, `claude-opus-4-7`, `claude-opus-4-8`
 - **Public artifacts:** prompts, rubrics, scoring/classifier code, OR-Bench sample manifest, and the post figures.
 - **Restricted artifacts:** raw generations, judge logs, and κ coding files follow the repo's data/safety policy and are not all committed to git.
+- **Reproducibility caveat:** the analysis is deterministic (a committed random seed fixes the model fits and permutation nulls; the prompt-family CV folds are deterministic by construction) and the figures regenerate from the judgment files, so the code is fully inspectable and auditable. But because the raw generations and judge logs are gated, a third party **cannot re-run the numbers end-to-end from a clean checkout** — an intentional trade-off for the sensitive prompts and outputs, and a real limitation on independent reproduction.
 
 The study is in active development; a larger confirmatory run (full prompt registry, OR-Bench refusal at scale, the remaining rubric κ validations) will revise specific numbers. The structural findings — a large, stable cross-provider style gap, an at-chance within-provider drift, and the collapse of both under tight form constraints — are unlikely to flip.
 
