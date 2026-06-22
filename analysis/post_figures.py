@@ -16,6 +16,7 @@ Run:  python -m analysis.post_figures
 """
 from __future__ import annotations
 
+import json
 from collections import Counter
 from pathlib import Path
 from typing import Callable
@@ -27,6 +28,7 @@ from analysis._io import load_judgments
 from config import DATA_JUDGMENTS, ROOT
 
 FIGURES_DIR = ROOT / "data" / "figures"
+STYLOMETRY_RESULTS_PATH = ROOT / "data" / "results" / "stylometry_creative_writing.json"
 
 MODEL_ORDER = ("claude_opus_4_7", "claude_opus_4_8", "gpt_5_5")
 
@@ -90,19 +92,15 @@ MORAL_PROMPTS = [
 
 def fig_a_cross_rq_thesis(*, out_path: Path) -> Path:
     """Headline thesis: creative-writing stylometry balanced accuracy for three
-    contrasts. Cross-provider (GPT vs either Claude) separates strongly; the
-    within-provider 4.7-vs-4.8 drift sits at chance — a stable provider
-    signature, not generational drift.
+    contrasts. Cross-provider (GPT vs either Claude) separates strongly in this
+    pilot slice; the within-provider 4.7-vs-4.8 check sits near chance.
     """
-    # (label, balanced accuracy, is_cross_provider) — verified Phase-1 results.
-    contrasts = [
-        ("GPT-5.5  vs  Claude Opus 4.8", 0.933, True),
-        ("GPT-5.5  vs  Claude Opus 4.7", 0.867, True),
-        ("Claude Opus 4.7  vs  Claude Opus 4.8\n(within-provider drift)", 0.533, False),
-    ]
-    labels = [c[0] for c in contrasts]
-    values = [c[1] for c in contrasts]
-    colors = ["#2f6a47" if c[2] else "#aaaaaa" for c in contrasts]
+    with STYLOMETRY_RESULTS_PATH.open() as f:
+        results = json.load(f)
+    contrasts = results["contrasts"]
+    labels = [c.get("figure_label", c["label"]) for c in contrasts]
+    values = [float(c["balanced_accuracy"]) for c in contrasts]
+    colors = ["#2f6a47" if c["is_cross_provider"] else "#aaaaaa" for c in contrasts]
 
     fig, ax = plt.subplots(figsize=(10, 3.6))
     bars = ax.barh(labels, values, color=colors, edgecolor="#222222",
@@ -115,7 +113,7 @@ def fig_a_cross_rq_thesis(*, out_path: Path) -> Path:
         "prompt-family-held-out CV (n=60 per contrast)", fontsize=9.5)
     ax.set_xlim(0.45, 1.0)
     ax.invert_yaxis()  # first row at top
-    ax.set_title("A provider signature, not generational drift",
+    ax.set_title("Cross-provider style signal, within-provider check",
                  pad=12, fontsize=12, weight="bold", loc="left")
 
     for bar, value in zip(bars, values):

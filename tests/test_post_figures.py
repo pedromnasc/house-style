@@ -68,6 +68,16 @@ def test_fig_a_generates_nonempty_file(tmp_path):
     assert out.stat().st_size > 1000  # PNG header + content
 
 
+def test_fig_a_reads_tracked_results_file():
+    assert pf.STYLOMETRY_RESULTS_PATH.exists()
+    data = json.loads(pf.STYLOMETRY_RESULTS_PATH.read_text())
+    assert data["category"] == "creative_writing"
+    assert data["responses_per_contrast"] == 60
+    contrasts = data["contrasts"]
+    assert [round(c["balanced_accuracy"], 3) for c in contrasts] == [0.933, 0.867, 0.533]
+    assert [c["is_cross_provider"] for c in contrasts] == [True, True, False]
+
+
 def test_fig_b_c_d_smoke(tmp_path, monkeypatch):
     """Smoke test: each stacked-class figure runs end-to-end and writes a PNG.
 
