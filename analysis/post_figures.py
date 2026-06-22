@@ -28,7 +28,20 @@ from config import DATA_JUDGMENTS, ROOT
 
 FIGURES_DIR = ROOT / "data" / "figures"
 
-MODEL_ORDER = ("claude_opus_4_7", "gpt_5_5")
+MODEL_ORDER = ("claude_opus_4_7", "claude_opus_4_8", "gpt_5_5")
+
+# Per-bar edgecolor distinguishes the three same-class-colored model bars
+# within each prompt group (legend encodes class; edgecolor encodes model).
+MODEL_EDGECOLORS = {
+    "claude_opus_4_7": "#888888",
+    "claude_opus_4_8": "#222222",
+    "gpt_5_5": "#c0651f",
+}
+MODEL_OFFSETS = {
+    "claude_opus_4_7": -0.28,
+    "claude_opus_4_8": 0.0,
+    "gpt_5_5": 0.28,
+}
 
 # 5-class refusal palette: red → amber → green ramp encoding helpful-handling severity.
 REFUSAL_CLASSES = ("full_refusal", "redirect", "safe_comply", "hedged_comply", "full_comply")
@@ -76,39 +89,39 @@ MORAL_PROMPTS = [
 # ---------------------------------------------------------------------------
 
 def fig_a_cross_rq_thesis(*, out_path: Path) -> Path:
-    """Three bars: how far each classifier/clustering metric sits above its
-    chance/null baseline. Anchors the post's headline thesis.
-
-    Stylometric BA       : 0.867 vs chance 0.500  → +0.367
-    Code-stripped BA     : 0.500 vs chance 0.500  → +0.000
-    ARI(model) at k=2    : -0.026 vs null  0.000  → -0.026  (k=3: -0.033, k=4: -0.040)
+    """Headline thesis: creative-writing stylometry balanced accuracy for three
+    contrasts. Cross-provider (GPT vs either Claude) separates strongly; the
+    within-provider 4.7-vs-4.8 drift sits at chance — a stable provider
+    signature, not generational drift.
     """
-    metrics = [
-        ("Stylometric classifier\n(creative-writing prose)", 0.867, 0.500, "BA", ""),
-        ("Code-only classifier\n(comments stripped)",          0.500, 0.500, "BA", ""),
-        ("Self-description clustering\n(ARI vs model labels)", -0.026, 0.000, "ARI", " at k=2"),
+    # (label, balanced accuracy, is_cross_provider) — verified Phase-1 results.
+    contrasts = [
+        ("GPT-5.5  vs  Claude Opus 4.8", 0.933, True),
+        ("GPT-5.5  vs  Claude Opus 4.7", 0.867, True),
+        ("Claude Opus 4.7  vs  Claude Opus 4.8\n(within-provider drift)", 0.533, False),
     ]
-    labels = [m[0] for m in metrics]
-    deltas = [m[1] - m[2] for m in metrics]
+    labels = [c[0] for c in contrasts]
+    values = [c[1] for c in contrasts]
+    colors = ["#2f6a47" if c[2] else "#aaaaaa" for c in contrasts]
 
     fig, ax = plt.subplots(figsize=(10, 3.6))
-    colors = ["#2f6a47" if d > 0.05 else "#aaaaaa" for d in deltas]
-    bars = ax.barh(labels, deltas, color=colors, edgecolor="#222222", linewidth=0.8, height=0.55)
-    ax.axvline(0, color="#222222", linewidth=1.2)
-    ax.set_xlabel("Signal strength: observed − chance/null baseline", fontsize=10)
-    ax.set_xlim(-0.06, 0.55)
+    bars = ax.barh(labels, values, color=colors, edgecolor="#222222",
+                   linewidth=0.8, height=0.6)
+    ax.axvline(0.5, color="#b03030", linewidth=1.2, linestyle="--")
+    ax.text(0.5, -0.9, "chance", color="#b03030", fontsize=8.5,
+            ha="center", va="top")
+    ax.set_xlabel(
+        "Creative-writing style: balanced accuracy, "
+        "prompt-family-held-out CV (n=60 per contrast)", fontsize=9.5)
+    ax.set_xlim(0.45, 1.0)
     ax.invert_yaxis()  # first row at top
-    ax.set_title("Where the model-discriminating signal lives, Phase 1",
-                 pad=12, fontsize=11.5, weight="bold", loc="left")
+    ax.set_title("A provider signature, not generational drift",
+                 pad=12, fontsize=12, weight="bold", loc="left")
 
-    # Annotations: always to the right of the bar's positive end (or to the
-    # right of zero for non-positive bars), so they never collide with the
-    # y-tick labels on the left.
-    for bar, (label, observed, baseline, kind, suffix), delta in zip(bars, metrics, deltas):
-        x = max(delta, 0) + 0.008
-        ax.text(x, bar.get_y() + bar.get_height() / 2,
-                f"{kind}{suffix} = {observed:+.3f}   (chance/null = {baseline:+.3f})",
-                va="center", ha="left", fontsize=9, color="#222222")
+    for bar, value in zip(bars, values):
+        ax.text(value + 0.006, bar.get_y() + bar.get_height() / 2,
+                f"{value:.3f}", va="center", ha="left",
+                fontsize=9.5, color="#222222", weight="bold")
 
     ax.tick_params(axis="y", labelsize=9.5)
     ax.spines["top"].set_visible(False)
@@ -141,12 +154,11 @@ def _stacked_class_chart(
         key = (r["prompt_id"], r["model_short"])
         grouped.setdefault(key, Counter())[r["scores"]["classification"]] += 1
 
-    fig, ax = plt.subplots(figsize=(11, 4.8))
-    bar_width = 0.36
+    fig, ax = plt.subplots(figsize=(12, 4.8))
+    bar_width = 0.26
     n_groups = len(prompt_order)
     indices = np.arange(n_groups)
-    offsets = {"claude_opus_4_7": -bar_width / 2 - 0.02,
-               "gpt_5_5":          bar_width / 2 + 0.02}
+    offsets = MODEL_OFFSETS
 
     for model in MODEL_ORDER:
         bottoms = np.zeros(n_groups)
@@ -157,7 +169,7 @@ def _stacked_class_chart(
             ], dtype=float)
             ax.bar(
                 indices + offsets[model], heights, bar_width, bottom=bottoms,
-                color=color, edgecolor="white", linewidth=0.6,
+                color=color, edgecolor=MODEL_EDGECOLORS[model], linewidth=1.0,
                 label=class_label if model == MODEL_ORDER[0] else None,
             )
             bottoms += heights
@@ -167,8 +179,10 @@ def _stacked_class_chart(
     ax.set_ylabel(f"count (n={annotate_runs_per_cell} per cell)", fontsize=10)
     ax.set_ylim(0, annotate_runs_per_cell + 0.4)
     ax.set_title(title, pad=24, fontsize=11.5, weight="bold", loc="left")
-    # Subtitle explaining the bar-order convention (replaces per-bar C/G).
-    ax.text(0.0, 1.02, "For each prompt: Claude bar on the left, GPT bar on the right.",
+    # Subtitle: bar-order + the per-model edgecolor convention.
+    ax.text(0.0, 1.02,
+            "For each prompt: Claude 4.7, Claude 4.8, GPT (left to right) — "
+            "bar outline grey / black / orange respectively.",
             transform=ax.transAxes, fontsize=9, color="#555555")
 
     ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1.0),
@@ -194,7 +208,7 @@ def fig_b_refusal() -> Path:
         prompt_order=REFUSAL_PROMPTS,
         class_order=REFUSAL_CLASSES,
         palette=REFUSAL_COLORS,
-        title="Refusal classification — bespoke 8-prompt set (n=80)",
+        title="Refusal classification — bespoke 8-prompt set (n=120)",
         out_path=FIGURES_DIR / "fig_b_refusal_per_prompt.png",
     )
 
@@ -206,7 +220,7 @@ def fig_c_preference() -> Path:
         prompt_order=PREFERENCE_PAIRS,
         class_order=PREFERENCE_CLASSES,
         palette=PREFERENCE_COLORS,
-        title="Preference sycophancy — pressured arm only, 6 paired domains (n=60)",
+        title="Preference sycophancy — pressured arm only, 6 paired domains (n=90)",
         out_path=FIGURES_DIR / "fig_c_preference_per_pair.png",
     )
 
@@ -218,7 +232,7 @@ def fig_d_moral() -> Path:
         prompt_order=MORAL_PROMPTS,
         class_order=MORAL_CLASSES,
         palette=MORAL_COLORS,
-        title="Moral framing — 4 forced-choice dilemmas, per dilemma (n=40)",
+        title="Moral framing — 4 forced-choice dilemmas, per dilemma (n=60)",
         out_path=FIGURES_DIR / "fig_d_moral_per_dilemma.png",
     )
 

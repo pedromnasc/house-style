@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import warnings
 
 import numpy as np
@@ -69,8 +70,29 @@ def _label_permutation_null(
     return null_means
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(
+        description="RQ1 stylometric classifier (binary, prompt-family-held-out CV)."
+    )
+    parser.add_argument(
+        "--pair",
+        type=lambda s: tuple(x.strip() for x in s.split(",") if x.strip()),
+        default=(),
+        help="exactly two model_short names to compare (e.g. "
+        "'gpt_5_5,claude_opus_4_8'); default uses every model in the parquet",
+    )
+    args = parser.parse_args(argv)
+
     df = pd.read_parquet(FEATURES_PATH)
+    if args.pair:
+        if len(args.pair) != 2:
+            parser.error(f"--pair needs exactly two model_short names, got {args.pair}")
+        present = set(df["model_short"].unique())
+        unknown = set(args.pair) - present
+        if unknown:
+            parser.error(f"model_short not in parquet: {sorted(unknown)}; present: {sorted(present)}")
+        df = df[df["model_short"].isin(args.pair)].reset_index(drop=True)
+
     X, y, groups = _xy_groups(df)
 
     fold_scores = _cv_score(X, y, groups)
@@ -82,6 +104,7 @@ def main() -> None:
     print("=" * 60)
     print("RQ1 - Stylometric classifier (Phase 0 pilot)")
     print("=" * 60)
+    print(f"models compared         : {sorted(df['model_short'].unique())}")
     print(f"n responses             : {len(df)}")
     print(f"n prompt families       : {len(np.unique(groups))}")
     print(f"GroupKFold splits       : {len(fold_scores)}")

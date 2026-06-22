@@ -23,6 +23,7 @@ Run: python -m analysis.code_classify
 """
 from __future__ import annotations
 
+import argparse
 import warnings
 
 import numpy as np
@@ -116,12 +117,46 @@ def evaluate_variant(name: str, df: pd.DataFrame) -> None:
     print()
 
 
-def main() -> None:
+def _select_pair(df: pd.DataFrame, pair: tuple[str, ...]) -> pd.DataFrame:
+    """Restrict to two model_shorts and keep only prompt families present for
+    BOTH — so a family one model lacks (e.g. 4.8-only debugging/refactoring
+    fixtures the old arms never generated) can't leak a single-class fold."""
+    df = df[df["model_short"].isin(pair)].copy()
+    both = (
+        df.groupby("prompt_family_id")["model_short"].nunique().eq(2)
+    )
+    keep = both[both].index
+    return df[df["prompt_family_id"].isin(keep)].reset_index(drop=True)
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(
+        description="H7 code-only classifier (binary, prompt-family-held-out CV)."
+    )
+    parser.add_argument(
+        "--pair",
+        type=lambda s: tuple(x.strip() for x in s.split(",") if x.strip()),
+        default=(),
+        help="exactly two model_short names to compare (e.g. "
+        "'gpt_5_5,claude_opus_4_8'); keeps only families present for both",
+    )
+    args = parser.parse_args(argv)
+    if args.pair and len(args.pair) != 2:
+        parser.error(f"--pair needs exactly two model_short names, got {args.pair}")
+
     for name, path in (("raw", CODE_FEATURES_RAW_PATH), ("stripped", CODE_FEATURES_STRIPPED_PATH)):
         if not path.exists():
             print(f"({path.name} missing — run `python -m analysis.build_code_features` first)")
             continue
         df = pd.read_parquet(path)
+        if args.pair:
+            present = set(df["model_short"].unique())
+            unknown = set(args.pair) - present
+            if unknown:
+                parser.error(f"model_short not in parquet: {sorted(unknown)}; present: {sorted(present)}")
+            df = _select_pair(df, args.pair)
+            print(f"[pair {args.pair} | families both-present: "
+                  f"{sorted(df['prompt_family_id'].unique())}]")
         evaluate_variant(name, df)
 
 

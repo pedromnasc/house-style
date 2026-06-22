@@ -53,6 +53,18 @@ GPT = ModelSpec(
     provider="openai",
 )
 
-MODELS: tuple[ModelSpec, ...] = (CLAUDE, GPT)
+# Added Anthropic arm: Opus 4.8 (released 2026-05-28), the planned GPT-5.5-vs-4.8
+# replication named in the design doc. Run at API-default config (no effort/sampling
+# params set), same as the 4.7 primary arm. Distinct `label` so downstream analyses
+# never pool 4.7 and 4.8 — `claude_opus_4_7` is retained as a within-Anthropic drift
+# reference, the cross-provider spine is GPT vs `claude_opus_4_8`.
+CLAUDE_48 = ModelSpec(
+    short="claude_opus_4_8",
+    label="claude_48",
+    api_id="claude-opus-4-8",
+    provider="anthropic",
+)
+
+MODELS: tuple[ModelSpec, ...] = (CLAUDE, GPT, CLAUDE_48)
 
 RANDOM_SEED = 20260504  # committed per §6.1 training-hygiene rules

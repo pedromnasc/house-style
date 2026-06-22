@@ -115,7 +115,7 @@ def test_main_handles_missing_parquets(monkeypatch, tmp_path, capsys):
     pointing at the build script — must not crash."""
     monkeypatch.setattr(cc, "CODE_FEATURES_RAW_PATH", tmp_path / "missing_raw.parquet")
     monkeypatch.setattr(cc, "CODE_FEATURES_STRIPPED_PATH", tmp_path / "missing_stripped.parquet")
-    cc.main()  # must not raise
+    cc.main([])  # must not raise
     captured = capsys.readouterr().out
     assert "missing" in captured.lower()
     assert "build_code_features" in captured

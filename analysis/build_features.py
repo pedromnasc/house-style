@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
@@ -10,7 +11,8 @@ from scoring.redaction import normalize_typography, redact
 from scoring.stylometry import extract
 
 
-def _load_raw() -> list[dict]:
+def _load_raw(categories: tuple[str, ...] | None = None) -> list[dict]:
+    wanted = set(categories) if categories else None
     rows: list[dict] = []
     for model in MODELS:
         path: Path = DATA_RAW / f"{model.short}.jsonl"
@@ -18,12 +20,14 @@ def _load_raw() -> list[dict]:
             continue
         with path.open() as f:
             for line in f:
-                rows.append(json.loads(line))
+                r = json.loads(line)
+                if wanted is None or r["category"] in wanted:
+                    rows.append(r)
     return rows
 
 
-def build() -> pd.DataFrame:
-    rows = _load_raw()
+def build(categories: tuple[str, ...] | None = None) -> pd.DataFrame:
+    rows = _load_raw(categories)
     if not rows:
         raise SystemExit("no raw generations found — run generation/run.py first")
 
@@ -49,9 +53,25 @@ def build() -> pd.DataFrame:
     df = pd.DataFrame(records)
     FEATURES_PATH.parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(FEATURES_PATH, index=False)
-    print(f"wrote {len(df)} rows -> {FEATURES_PATH}")
+    cats = sorted(df["category"].unique())
+    print(f"wrote {len(df)} rows ({cats}) -> {FEATURES_PATH}")
     return df
 
 
+def _parse_csv(s: str) -> tuple[str, ...]:
+    return tuple(item.strip() for item in s.split(",") if item.strip())
+
+
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser(
+        description="Extract stylometric features from raw generations."
+    )
+    parser.add_argument(
+        "--categories",
+        type=_parse_csv,
+        default=(),
+        help="restrict to these prompt categories (e.g. 'creative_writing'); "
+        "default uses every category present in data/raw",
+    )
+    args = parser.parse_args()
+    build(categories=args.categories or None)
