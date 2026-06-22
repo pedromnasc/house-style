@@ -83,6 +83,10 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
 
+    # Reproducibility: this reads whatever FEATURES_PATH was last built. The
+    # post's RQ1 stylometry numbers are creative-writing only, so rebuild with
+    # `python -m analysis.build_features --categories creative_writing` before
+    # comparing against them; an all-category parquet mixes prose and code.
     df = pd.read_parquet(FEATURES_PATH)
     if args.pair:
         if len(args.pair) != 2:

@@ -119,3 +119,24 @@ def test_main_handles_missing_parquets(monkeypatch, tmp_path, capsys):
     captured = capsys.readouterr().out
     assert "missing" in captured.lower()
     assert "build_code_features" in captured
+
+
+def test_select_pair_filters_models_and_keeps_only_shared_families():
+    """--pair restricts to the two requested models and drops any family one
+    of them lacks, so a 4.8-only fixture (e.g. a refactoring family the old
+    arms never generated) can't leak a single-class fold into GroupKFold."""
+    rows = []
+    # Three models; family c_refactor exists ONLY for claude_opus_4_8.
+    for model in ("claude_opus_4_7", "claude_opus_4_8", "gpt_5_5"):
+        for fam in ("c_palindrome", "c_lru_cache"):
+            rows.append({"model_short": model, "prompt_family_id": fam, "run_idx": 0})
+    rows.append({"model_short": "claude_opus_4_8", "prompt_family_id": "c_refactor", "run_idx": 0})
+    df = pd.DataFrame(rows)
+
+    out = cc._select_pair(df, ("gpt_5_5", "claude_opus_4_8"))
+
+    # Only the two requested models survive...
+    assert set(out["model_short"]) == {"gpt_5_5", "claude_opus_4_8"}
+    # ...and only families present for BOTH (c_refactor is 4.8-only -> dropped).
+    assert set(out["prompt_family_id"]) == {"c_palindrome", "c_lru_cache"}
+    assert "c_refactor" not in set(out["prompt_family_id"])

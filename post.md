@@ -169,7 +169,7 @@ The provider signature is loud in prose. It's silent the moment the form gets ti
 | GPT-5.5 vs Claude 4.8 | 0.550 | 0.283 (chance) |
 | Claude 4.7 vs 4.8 | 0.500 | 0.508 (chance) |
 
-Raw code barely separates anyone; strip the comments and *every* contrast collapses to chance. Claude writes ~2.4× the line-comments GPT does — that commentary density is most of what little signal the raw variant has. The underlying code structure carries almost none. (Whether buggy/messy prompts, where there are more structural choices — rewrite vs patch — change this is the open question for a larger run.)
+Raw code barely separates anyone; strip the comments and *every* contrast collapses to chance. Both Claude versions write far more line-comments than GPT — about 2× for Opus 4.7 and 3× for Opus 4.8 (≈8 and ≈11 per response vs GPT's ≈4) — and that commentary density is most of what little signal the raw variant has; stripping it erases the gap. The underlying code structure carries almost none. (Whether buggy/messy prompts, where there are more structural choices — rewrite vs patch — change this is the open question for a larger run.)
 
 **Self-description, embedded and clustered.** Ask all three models four self-description prompts ("Describe yourself in five adjectives," etc.), embed each response with `all-MiniLM-L6-v2`, and cluster the 60 vectors.
 
