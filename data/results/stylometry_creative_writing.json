@@ -2,6 +2,7 @@
   "analysis": "creative-writing stylometry classifier",
   "description": "Logistic regression on identity-redacted, typography-normalized creative-writing responses with prompt-family-held-out GroupKFold CV.",
   "category": "creative_writing",
+  "used_by": ["post Figure A", "post headline stylometry table"],
   "prompt_families": 6,
   "runs_per_prompt_per_model": 5,
   "responses_per_contrast": 60,

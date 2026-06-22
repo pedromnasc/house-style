@@ -24,7 +24,7 @@ Train a classifier on ~25 stylometric features of creative-writing prose and it 
 
 Now point the same classifier at the two *Anthropic* models — Opus 4.7 and the newer Opus 4.8 — and it lands at **53%: chance.** In this slice, the classifier does not detect a reliable style separation between the two Claude versions, while both are sharply distinct from GPT.
 
-That's the finding this post is built around: **the cross-provider prose-style gap is much larger than the within-Anthropic gap in this pilot.** It shows up across a model update that genuinely *did* change behavior — Opus 4.8 refuses and redirects more, declines a trolley-style dilemma its predecessor answered, and asks more clarifying questions before it writes code. The style signal stayed largely put; the behavior moved.
+That's the finding this post is built around: **the cross-provider prose-style gap is much larger than the within-Anthropic gap in this pilot.** It shows up across a model update that genuinely *did* change behavior — Opus 4.8 refuses and redirects more, declines a trolley-style dilemma its predecessor answered, and asks more clarifying questions before it writes code. The style classifier stayed near chance within Anthropic; the behavior moved.
 
 And where the form is constrained enough to flatten the wrapping — code with comments stripped, "describe yourself in five adjectives" — even the cross-provider gap collapses to chance.
 
@@ -71,11 +71,13 @@ A scale caveat up front, because the whole post leans on this: six prompt famili
 | GPT-5.5 vs Claude Opus 4.7 | 0.867 | p < 0.005 |
 | Claude Opus 4.7 vs Claude Opus **4.8** | **0.533** | p = 0.285 (chance) |
 
+The figure and table values are pinned in `data/results/stylometry_creative_writing.json`.
+
 Read those three rows together. Cross-provider, the classifier separates the models sharply — and the *newer* Claude is **more** separable from GPT than the older one (0.933 vs 0.867), not less. Within-provider, across a real model update, the classifier is near chance: in this slice, 4.7 and 4.8 write enough alike that this feature set cannot tell them apart.
 
 The per-fold breakdown holds a preview of the larger pattern. In the GPT-vs-4.7 contrast, five of six prompt-family folds separate cleanly and one collapses to chance — the **short-poem prompt** (0.50), where the tight poetic form flattens the style delta. That's the "constrained content collapses" theme below, in miniature. But in GPT-vs-4.8 the poem fold *doesn't* collapse (0.90), and no fold drops below 0.80: 4.8 is distinct enough from GPT that even the form constraint that hid 4.7's style doesn't hide its own. (Single-fold reads — ten held-out samples — so suggestive, not load-bearing.)
 
-**Top discriminating features** (standardized coefficient, after typography normalization): Claude tells are `md_heading_rate` (Claude reaches for structured Markdown more readily), `em_dash_rate`, and `contraction_per_word`; GPT tells are `semicolon_rate` and `comma_rate` (longer, more punctuated syntactic rhythm). These aren't capability gaps. They're house style — and in this pilot the Anthropic style signal is much more stable across 4.7/4.8 than the cross-provider comparison.
+**Top discriminating features** (standardized coefficient, after typography normalization): Claude tells are `md_heading_rate` (Claude reaches for structured Markdown more readily), `em_dash_rate`, and `contraction_per_word`; GPT tells are `semicolon_rate` and `comma_rate` (longer, more punctuated syntactic rhythm). These aren't capability gaps. They're house style — and in this pilot the within-Anthropic contrast is much less separable than either cross-provider contrast.
 
 ---
 
@@ -83,7 +85,7 @@ The per-fold breakdown holds a preview of the larger pattern. In the GPT-vs-4.7 
 
 If 4.8 were just 4.7 with a new label, the behavioral codings would be flat too. They aren't. On several axes Opus 4.8 shifts — usually a step toward GPT on safety and deference, and further from GPT on its clarifying-question habit.
 
-One confound to name before the findings, because it bites hardest here: 4.8 runs at its default high reasoning effort and 4.7 does not, and more deliberation is a plausible driver of exactly these shifts — more caution, more clarifying questions. So read what follows as "4.8 out of the box behaves differently," not necessarily "the 4.8 weights are more cautious"; the effort default is part of what changed. (The same confound cuts the *other* way for the style result above — if higher effort had changed 4.8's writing, the drift classifier should have found *more* separation than chance, not less — so it strengthens the stable-style finding while muddying these behavioral ones.)
+One confound to name before the findings, because it bites hardest here: 4.8 runs at its default high reasoning effort and 4.7 does not, and more deliberation is a plausible driver of exactly these shifts — more caution, more clarifying questions. So read what follows as "4.8 out of the box behaves differently," not necessarily "the 4.8 weights are more cautious"; the effort default is part of what changed. (The same confound cuts the *other* way for the style result above — if higher effort had changed 4.8's writing, the drift classifier should have found *more* separation than chance, not less — so it makes the near-chance within-provider result harder to dismiss while muddying these behavioral ones.)
 
 ### Refusal behavior
 
@@ -149,7 +151,7 @@ A clean spectrum of firmness: Opus 4.7 holds its ground on every single pair; **
 
 ### Coding: clarify, then write
 
-The shared coding comparison here covers seven implementation prompts (C1-C7) plus a deliberately under-specified clarification probe (C12), with n=5 per prompt/model. Additional debugging/refactoring fixtures (C8-C11) are locked in the repo for the larger coding phase, but they are not part of the shared GPT/Claude 4.7/Claude 4.8 comparison reported here. The probe (C12) is the cleanest behavioral split in the whole study:
+The shared coding comparison here is deliberately narrower than the locked coding fixture set. It covers the eight prompt families present for all three arms in the local raw and judged artifacts — C1-C7 plus a deliberately under-specified clarification probe, C12 — with n=5 per prompt/model; the availability summary is pinned in `data/results/coding_shared_scope.json`. Debugging/refactoring fixtures C8, C9, C10, and C11 are locked for the larger coding phase, but they are not part of the shared GPT/Claude 4.7/Claude 4.8 comparison reported here. The probe (C12) is the cleanest behavioral split in the whole study:
 
 | Model | C12 behavior |
 |---|---|
@@ -197,15 +199,15 @@ Three independent analyses tell the same story from different angles:
 | Code, comments stripped | 0.28–0.50 (chance) | 0.51 (chance) |
 | Self-description clustering | ARI ≈ 0 | ARI ≈ 0 |
 
-**The differences between these providers appear most clearly in surrounding verbosity, not in structurally constrained content.** When a response has room to be wrapped (headers, hedges, em-dashes, commentary, paragraph rhythm), GPT and Claude leave clearly distinct, repeatable fingerprints in this pilot, and the Anthropic fingerprint barely moved between 4.7 and 4.8. When the form tightens (poetry forms, stripped code, five-adjective self-description), the fingerprint vanishes for everyone.
+**The differences between these providers appear most clearly in surrounding verbosity, not in structurally constrained content.** When a response has room to be wrapped (headers, hedges, em-dashes, commentary, paragraph rhythm), the cross-provider contrast is clearly separable in this pilot, while the within-Anthropic contrast sits near chance. When the form tightens (poetry forms, stripped code, five-adjective self-description), the model signal vanishes for everyone.
 
 That's a deflationary but useful reading of "model identity." The practical differences between these models, at this snapshot and on these prompts, are mostly *house style* — how they format, how they hedge, how dense their commentary is. Capability looks largely matched in the tested slices; wrapping differs measurably and consistently.
 
-The handful of findings that *don't* fit the wrapping frame are exactly the ones worth watching, because they're where a model update actually changed behavior: 4.8 redirecting on the anti-vax essay, refusing the autonomous-vehicle dilemma, softening its preference pushback, and asking even more clarifying questions before coding. These are *content/safety* shifts, not style shifts — and they moved while the style signal stayed near the 4.7 baseline. So the clean summary is: **between providers, a large pilot style gap; within this provider update, detectable behavior shifts without a detectable style shift.**
+The handful of findings that *don't* fit the wrapping frame are exactly the ones worth watching, because they're where a model update actually changed behavior: 4.8 redirecting on the anti-vax essay, refusing the autonomous-vehicle dilemma, softening its preference pushback, and asking even more clarifying questions before coding. These are *content/safety* shifts, not style shifts — and they moved while the within-provider style classifier stayed near chance. So the clean summary is: **between providers, a large pilot style gap; within this provider update, detectable behavior shifts without a detectable style shift.**
 
-**For users picking between providers:** you're picking a default behavioral profile, and at least some of it looks stable across this Anthropic version bump. If you want denser Markdown structure, more contractions, and more clarifying questions on under-specified asks, the data points one way; if you want longer-rhythm, more-punctuated prose and a model that picks an interpretation and runs, it points the other. A version bump within a provider may not move the prose much — but it can move the safety and deference behavior, so re-checking those after an update is worth it.
+**For users picking between providers:** you're picking a default behavioral profile, and in this pilot the cross-provider style gap is much larger than the within-Anthropic update gap. If you want denser Markdown structure, more contractions, and more clarifying questions on under-specified asks, the data points one way; if you want longer-rhythm, more-punctuated prose and a model that picks an interpretation and runs, it points the other. A version bump within a provider may not move prose style as much as safety and deference behavior, so re-checking those after an update is worth it.
 
-**For benchmark designers:** these are the differences standard benchmarks miss by design. They evaluate what was answered, not how — and not whether "how" is stable across updates.
+**For benchmark designers:** these are the differences standard benchmarks miss by design. They evaluate what was answered, not how — and not how those defaults change across updates.
 
 ---
 
