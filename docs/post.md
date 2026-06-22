@@ -19,11 +19,7 @@ draft: false
 
 *A pilot comparative behavioral study of GPT-5.5 vs Claude Opus 4.7 and 4.8. I trained a classifier to tell GPT from Claude by writing style alone — it works about 90% of the time. Turn it on two versions of Claude and it drops to chance.*
 
-<!-- TODO before publishing: add a one-line affiliation/conflict disclosure here.
-     The #1 attack on cross-provider comparisons is "lab shill," and a visible
-     "no affiliation with either lab" (or whatever is accurate) in the first
-     screenful disarms it. The findings here are un-flattering to Claude
-     (4.8 got more sycophantic, newly refuses a dilemma), which helps. -->
+*Disclosure: I have no affiliation with OpenAI or Anthropic. This is independent research.*
 
 ---
 
