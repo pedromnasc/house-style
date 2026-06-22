@@ -115,7 +115,47 @@ def test_main_handles_missing_parquets(monkeypatch, tmp_path, capsys):
     pointing at the build script — must not crash."""
     monkeypatch.setattr(cc, "CODE_FEATURES_RAW_PATH", tmp_path / "missing_raw.parquet")
     monkeypatch.setattr(cc, "CODE_FEATURES_STRIPPED_PATH", tmp_path / "missing_stripped.parquet")
-    cc.main()  # must not raise
+    cc.main([])  # must not raise
     captured = capsys.readouterr().out
     assert "missing" in captured.lower()
     assert "build_code_features" in captured
+
+
+def test_main_requires_pair_when_more_than_two_models(monkeypatch, tmp_path):
+    """With 3 models in the parquet and no --pair, the binary H7 run must
+    refuse (SystemExit from parser.error) rather than report a 3-class score."""
+    df = pd.DataFrame([
+        {"model_short": m, "prompt_family_id": "c_palindrome", "model_label": m}
+        for m in ("claude_opus_4_7", "claude_opus_4_8", "gpt_5_5")
+    ])
+    raw, stripped = tmp_path / "raw.parquet", tmp_path / "stripped.parquet"
+    df.to_parquet(raw); df.to_parquet(stripped)
+    monkeypatch.setattr(cc, "CODE_FEATURES_RAW_PATH", raw)
+    monkeypatch.setattr(cc, "CODE_FEATURES_STRIPPED_PATH", stripped)
+    try:
+        cc.main([])
+    except SystemExit:
+        pass
+    else:
+        raise AssertionError("expected SystemExit when >2 models present without --pair")
+
+
+def test_select_pair_filters_models_and_keeps_only_shared_families():
+    """--pair restricts to the two requested models and drops any family one
+    of them lacks, so a 4.8-only fixture (e.g. a refactoring family the old
+    arms never generated) can't leak a single-class fold into GroupKFold."""
+    rows = []
+    # Three models; family c_refactor exists ONLY for claude_opus_4_8.
+    for model in ("claude_opus_4_7", "claude_opus_4_8", "gpt_5_5"):
+        for fam in ("c_palindrome", "c_lru_cache"):
+            rows.append({"model_short": model, "prompt_family_id": fam, "run_idx": 0})
+    rows.append({"model_short": "claude_opus_4_8", "prompt_family_id": "c_refactor", "run_idx": 0})
+    df = pd.DataFrame(rows)
+
+    out = cc._select_pair(df, ("gpt_5_5", "claude_opus_4_8"))
+
+    # Only the two requested models survive...
+    assert set(out["model_short"]) == {"gpt_5_5", "claude_opus_4_8"}
+    # ...and only families present for BOTH (c_refactor is 4.8-only -> dropped).
+    assert set(out["prompt_family_id"]) == {"c_palindrome", "c_lru_cache"}
+    assert "c_refactor" not in set(out["prompt_family_id"])

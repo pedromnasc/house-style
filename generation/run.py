@@ -86,8 +86,9 @@ def select_prompts(
 def run_generations(
     n: int = DEFAULT_N,
     prompts: tuple[Prompt, ...] = ALL_PROMPTS,
+    models: tuple[ModelSpec, ...] = MODELS,
 ) -> None:
-    for model in MODELS:
+    for model in models:
         path = _output_path(model)
         done = _existing_keys(path)
         n_ok = n_failed = n_skipped = 0
@@ -146,6 +147,13 @@ def main() -> None:
         default=DEFAULT_N,
         help=f"runs per (model, prompt) (default: {DEFAULT_N})",
     )
+    parser.add_argument(
+        "--only",
+        type=_parse_csv,
+        default=(),
+        help="restrict to these model short names (e.g. 'claude_opus_4_8'); "
+        "default runs every model in MODELS",
+    )
     group = parser.add_mutually_exclusive_group()
     group.add_argument(
         "--prompt-ids",
@@ -161,6 +169,16 @@ def main() -> None:
     )
     args = parser.parse_args()
 
+    models = MODELS
+    if args.only:
+        models = tuple(m for m in MODELS if m.short in set(args.only))
+        unknown = set(args.only) - {m.short for m in MODELS}
+        if unknown:
+            parser.error(
+                f"unknown model short names: {sorted(unknown)}; "
+                f"known: {sorted(m.short for m in MODELS)}"
+            )
+
     try:
         prompts = select_prompts(
             prompt_ids=args.prompt_ids or None,
@@ -171,8 +189,12 @@ def main() -> None:
         # not raw tracebacks.
         parser.error(str(exc))
 
-    print(f"Selected {len(prompts)} prompts; n={args.n} per (model, prompt)", flush=True)
-    run_generations(n=args.n, prompts=prompts)
+    print(
+        f"Selected {len(prompts)} prompts; n={args.n} per (model, prompt); "
+        f"models={[m.short for m in models]}",
+        flush=True,
+    )
+    run_generations(n=args.n, prompts=prompts, models=models)
 
 
 if __name__ == "__main__":

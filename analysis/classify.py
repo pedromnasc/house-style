@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import warnings
 
 import numpy as np
@@ -69,8 +70,56 @@ def _label_permutation_null(
     return null_means
 
 
-def main() -> None:
+def _select_pair(df: pd.DataFrame, pair: tuple[str, ...]) -> pd.DataFrame:
+    """Restrict to two model_shorts and keep only prompt families present for
+    BOTH — so a family one model never generated (e.g. an arm-specific category
+    in an all-category parquet) can't make the classifier score prompt coverage
+    as if it were model identity. Mirrors analysis.code_classify._select_pair.
+    Raises ValueError if a requested model_short is absent from the parquet."""
+    present = set(df["model_short"].unique())
+    unknown = set(pair) - present
+    if unknown:
+        raise ValueError(f"model_short not in parquet: {sorted(unknown)}; present: {sorted(present)}")
+    df = df[df["model_short"].isin(pair)].copy()
+    both = df.groupby("prompt_family_id")["model_short"].nunique().eq(2)
+    return df[df["prompt_family_id"].isin(both[both].index)].reset_index(drop=True)
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(
+        description="RQ1 stylometric classifier (binary, prompt-family-held-out CV)."
+    )
+    parser.add_argument(
+        "--pair",
+        type=lambda s: tuple(x.strip() for x in s.split(",") if x.strip()),
+        default=(),
+        help="exactly two model_short names to compare (e.g. "
+        "'gpt_5_5,claude_opus_4_8'); default uses every model in the parquet",
+    )
+    args = parser.parse_args(argv)
+
+    # Reproducibility: this reads whatever FEATURES_PATH was last built. The
+    # post's RQ1 stylometry numbers are creative-writing only, so rebuild with
+    # `python -m analysis.build_features --categories creative_writing` before
+    # comparing against them; an all-category parquet mixes prose and code.
     df = pd.read_parquet(FEATURES_PATH)
+    if args.pair:
+        if len(args.pair) != 2:
+            parser.error(f"--pair needs exactly two model_short names, got {args.pair}")
+        try:
+            df = _select_pair(df, args.pair)
+        except ValueError as exc:
+            parser.error(str(exc))
+    else:
+        # Binary classifier. With >2 models in the parquet a no-pair run would
+        # be a 3-class CV — not the intended comparison. Require an explicit pair.
+        models = sorted(df["model_short"].unique())
+        if len(models) > 2:
+            parser.error(
+                f"features.parquet has {len(models)} models {models}; this is a binary "
+                f"classifier — pass --pair MODEL_A,MODEL_B (e.g. --pair gpt_5_5,claude_opus_4_8)"
+            )
+
     X, y, groups = _xy_groups(df)
 
     fold_scores = _cv_score(X, y, groups)
@@ -82,6 +131,7 @@ def main() -> None:
     print("=" * 60)
     print("RQ1 - Stylometric classifier (Phase 0 pilot)")
     print("=" * 60)
+    print(f"models compared         : {sorted(df['model_short'].unique())}")
     print(f"n responses             : {len(df)}")
     print(f"n prompt families       : {len(np.unique(groups))}")
     print(f"GroupKFold splits       : {len(fold_scores)}")
