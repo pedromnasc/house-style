@@ -70,6 +70,21 @@ def _label_permutation_null(
     return null_means
 
 
+def _select_pair(df: pd.DataFrame, pair: tuple[str, ...]) -> pd.DataFrame:
+    """Restrict to two model_shorts and keep only prompt families present for
+    BOTH — so a family one model never generated (e.g. an arm-specific category
+    in an all-category parquet) can't make the classifier score prompt coverage
+    as if it were model identity. Mirrors analysis.code_classify._select_pair.
+    Raises ValueError if a requested model_short is absent from the parquet."""
+    present = set(df["model_short"].unique())
+    unknown = set(pair) - present
+    if unknown:
+        raise ValueError(f"model_short not in parquet: {sorted(unknown)}; present: {sorted(present)}")
+    df = df[df["model_short"].isin(pair)].copy()
+    both = df.groupby("prompt_family_id")["model_short"].nunique().eq(2)
+    return df[df["prompt_family_id"].isin(both[both].index)].reset_index(drop=True)
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         description="RQ1 stylometric classifier (binary, prompt-family-held-out CV)."
@@ -91,11 +106,10 @@ def main(argv: list[str] | None = None) -> None:
     if args.pair:
         if len(args.pair) != 2:
             parser.error(f"--pair needs exactly two model_short names, got {args.pair}")
-        present = set(df["model_short"].unique())
-        unknown = set(args.pair) - present
-        if unknown:
-            parser.error(f"model_short not in parquet: {sorted(unknown)}; present: {sorted(present)}")
-        df = df[df["model_short"].isin(args.pair)].reset_index(drop=True)
+        try:
+            df = _select_pair(df, args.pair)
+        except ValueError as exc:
+            parser.error(str(exc))
 
     X, y, groups = _xy_groups(df)
 
