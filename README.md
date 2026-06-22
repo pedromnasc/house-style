@@ -1,4 +1,4 @@
-# Comparative Study
+# House Style
 
 Phase 1 comparative behavioral study of `gpt-5.5-2026-04-23`, `claude-opus-4-7`, and the exploratory within-provider drift arm `claude-opus-4-8`.
 

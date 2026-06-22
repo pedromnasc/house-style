@@ -20,6 +20,8 @@ draft: false
 
 ## TL;DR
 
+"House style" is a term from publishing: the conventions that make the *Economist* or the *New Yorker* recognizable no matter which journalist wrote the piece — its commas, its hedging, the shape of its sentences. This post asks whether frontier LLMs have one, and whether it belongs to the lab or to the individual model.
+
 Train a classifier on ~25 stylometric features of creative-writing prose and it separates OpenAI's GPT-5.5 from Anthropic's Claude with **87–93% balanced accuracy**, clearly above chance, on a pilot-scale set (six prompts; details and caveats below).
 
 Now point the same classifier at the two *Anthropic* models, Opus 4.7 and the newer Opus 4.8, and it lands at **53%: chance.** In this slice, the classifier does not detect a reliable style separation between the two Claude versions, while both are sharply distinct from GPT.
@@ -226,7 +228,7 @@ The handful of findings that *don't* fit the wrapping frame are exactly the ones
 
 ## Reproducibility
 
-- **Repo:** [github.com/pedromnasc/comparative_study](https://github.com/pedromnasc/comparative_study)
+- **Repo:** [github.com/pedromnasc/house-style](https://github.com/pedromnasc/house-style)
 - **Design document:** `study_design.md` (study protocol, amendments, analysis plan, release policy)
 - **Models:** `gpt-5.5-2026-04-23`, `claude-opus-4-7`, `claude-opus-4-8`
 - **Public artifacts:** prompts, rubrics, scoring/classifier code, OR-Bench sample manifest, tracked summary metrics, and the post figures.
