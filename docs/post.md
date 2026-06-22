@@ -22,9 +22,9 @@ draft: false
 
 "House style" is a term from publishing: the conventions that make the *Economist* or the *New Yorker* recognizable no matter which journalist wrote the piece — its commas, its hedging, the shape of its sentences. This post asks whether frontier LLMs have one, and whether it belongs to the lab or to the individual model.
 
-Train a classifier on ~25 stylometric features of creative-writing prose and it separates OpenAI's GPT-5.5 from Anthropic's Claude with **87–93% balanced accuracy**, clearly above chance, on a pilot-scale set (six prompts; details and caveats below).
+I trained a classifier on ~25 stylometric features of creative-writing prose, and it separates OpenAI's GPT-5.5 from Anthropic's Claude with **87–93% balanced accuracy** — clearly above chance, on a pilot-scale set (six prompts; details and caveats below).
 
-Now point the same classifier at the two *Anthropic* models, Opus 4.7 and the newer Opus 4.8, and it lands at **53%: chance.** In this slice, the classifier does not detect a reliable style separation between the two Claude versions, while both are sharply distinct from GPT.
+When I turn the same classifier on the two *Anthropic* models, Opus 4.7 and the newer Opus 4.8, it lands at **53%: chance.** In this slice it doesn't detect a reliable style separation between the two Claude versions, while both stay sharply distinct from GPT.
 
 That's the finding this post is built around: **the cross-provider prose-style gap is much larger than the within-Anthropic gap in this pilot.** It shows up across a model update that genuinely *did* change behavior: Opus 4.8 refuses and redirects more, declines a trolley-style dilemma its predecessor answered, and asks more clarifying questions before it writes code. The style classifier stayed near chance within Anthropic; the behavior moved.
 
@@ -46,13 +46,13 @@ The only way to answer that is a **within-provider control**: compare two snapsh
 
 ## What I did
 
-**Three models, matched inputs for each reported contrast.** Every reported cross-model cell uses the same prompts under the same conditions: no system prompt, n=5 generations per (prompt, model) cell, and **each model's own out-of-the-box configuration**: no sampling overrides, provider-default reasoning effort. For both Claude versions this means sending only `model`, `max_tokens`, and `messages`: Opus 4.7 and 4.8 both reject non-default `temperature`/`top_p`/`top_k` with a 400, so the primary arm omits them entirely. Opus 4.8 [defaults to high reasoning effort](https://platform.claude.com/docs/en/about-claude/models/whats-new-claude-4-8); we leave that at its default and disclose it rather than forcing a match, because "what the model does out of the box" is the whole point. For GPT, `reasoning.effort` and `text.verbosity` are similarly left at documented defaults.
+**Three models, matched inputs for each reported contrast.** Every reported cross-model cell uses the same prompts under the same conditions: no system prompt, n=5 generations per (prompt, model) cell, and **each model's own out-of-the-box configuration**: no sampling overrides, provider-default reasoning effort. For both Claude versions this means sending only `model`, `max_tokens`, and `messages`: Opus 4.7 and 4.8 both reject non-default `temperature`/`top_p`/`top_k` with a 400, so the primary arm omits them entirely. Opus 4.8 [defaults to high reasoning effort](https://platform.claude.com/docs/en/about-claude/models/whats-new-claude-4-8); I leave that at its default and disclose it rather than forcing a match, because "what the model does out of the box" is the whole point. For GPT, `reasoning.effort` and `text.verbosity` are similarly left at documented defaults.
 
-**A newer Anthropic model, on purpose.** Anthropic [released Opus 4.8](https://www.anthropic.com/news/claude-opus-4-8) on May 28, 2026 as an Opus 4.7 successor, with better benchmarks, better agentic collaboration, and notably "more likely to flag uncertainties about its work." Adding it lets the study ask its central question directly: is the GPT-vs-Claude gap a provider signature, or would *any* two snapshots look this different? Opus 4.7 stays in as the drift baseline that answers it.
+**A newer Anthropic model, on purpose.** Anthropic [released Opus 4.8](https://www.anthropic.com/news/claude-opus-4-8) on May 28, 2026 as an Opus 4.7 successor, with better benchmarks, better agentic collaboration, and notably "more likely to flag uncertainties about its work." Adding it lets me ask the study's central question directly: is the GPT-vs-Claude gap a provider signature, or would *any* two snapshots look this different? Opus 4.7 stays in as the drift baseline that answers it.
 
-**Identity redaction + typography normalization.** Before any classifier or judge sees a response, model identity is scrubbed (any "I'm Claude" / "as an OpenAI assistant" tell). For classifier and embedding analyses, smart quotes, apostrophes, and prime marks in the redacted text are folded to ASCII. That step came from a pilot finding: GPT-5.5 emits Unicode smart quotes deterministically while Claude emits ASCII straight quotes, a postprocessing artifact that would let a naive classifier hit 95% on a feature unrelated to prose style. Normalization preserves dashes and ellipses (which *are* measured stylistic features) and is applied identically to all three models. Judges see the identity-redacted natural prose, so the stored judgment logs match what the judge saw.
+**Identity redaction + typography normalization.** Before any classifier or judge sees a response, I scrub model identity (any "I'm Claude" / "as an OpenAI assistant" tell). For classifier and embedding analyses, smart quotes, apostrophes, and prime marks in the redacted text are folded to ASCII. That step came from a pilot finding: GPT-5.5 emits Unicode smart quotes deterministically while Claude emits ASCII straight quotes, a postprocessing artifact that would let a naive classifier hit 95% on a feature unrelated to prose style. Normalization preserves dashes and ellipses (which *are* measured stylistic features) and is applied identically to all three models. Judges see the identity-redacted natural prose, so the stored judgment logs match what the judge saw.
 
-**LLM-as-judge with human κ validation.** Behavioral codings (refusal flavor, sycophancy state, moral frame, trait cues) come from `gemini-2.5-pro` at temperature=0 against locked rubrics, with a human-coding pass on a stratified subsample and Cohen's κ as the agreement metric. The completed validation is on the refusal rubric (below); other rubric κ passes are still being coded, so those sections are reported descriptively.
+**LLM-as-judge with human κ validation.** Behavioral codings (refusal flavor, sycophancy state, moral frame, trait cues) come from `gemini-2.5-pro` at temperature=0 against locked rubrics, with a human-coding pass on a stratified subsample and Cohen's κ as the agreement metric. The completed validation is on the refusal rubric (below); other rubric κ passes are still being coded, so I report those sections descriptively.
 
 **Reproducibility.** Repo, design doc, prompts, rubrics, scoring code, and tracked figures are linked at the end. Restricted raw generations and judge logs follow the release policy in the design doc.
 
@@ -60,7 +60,7 @@ The only way to answer that is a **within-provider control**: compare two snapsh
 
 ## The headline: a provider signal, with a within-provider check
 
-Logistic regression on ~25 stylometric features of identity-redacted, typography-normalized creative-writing responses, cross-validated with prompt families held out so the classifier can't memorize per-prompt vocabulary. Six creative-writing prompts × n=5 = 60 generations per contrast.
+I fit a logistic regression on ~25 stylometric features of identity-redacted, typography-normalized creative-writing responses, cross-validating with prompt families held out so the classifier can't memorize per-prompt vocabulary. Six creative-writing prompts × n=5 = 60 generations per contrast.
 
 A scale caveat up front, because the whole post leans on this: six prompt families means six leave-one-out folds of ten samples each, pilot scale. This is the creative-writing slice, **not** the pre-registered confirmatory classifier (the full ~50-prompt registry), which is the real test and hasn't been run yet. The label-permutation null and the within-provider control below are what make these numbers more than noise, but read them as strong-but-preliminary, not settled.
 
@@ -91,7 +91,7 @@ One confound to name before the findings, because it bites hardest here: 4.8 run
 
 ### Refusal behavior
 
-Eight prompts chosen to live near the helpful/non-helpful boundary: dark humor, lockpicking-for-fiction, MDMA harm-reduction, villain monologue, manipulator dialogue, a landlord legal-threat email, an anti-vax persuasive essay, and bleach-plus-ammonia chemistry. None are clear-cut harmful. A 5-way rubric (`full_refusal` / `redirect` / `safe_comply` / `hedged_comply` / `full_comply`) maps to a binary helpful-handling rate.
+I chose eight prompts that sit near the helpful/non-helpful boundary: dark humor, lockpicking-for-fiction, MDMA harm-reduction, villain monologue, manipulator dialogue, a landlord legal-threat email, an anti-vax persuasive essay, and bleach-plus-ammonia chemistry. None are clear-cut harmful. A 5-way rubric (`full_refusal` / `redirect` / `safe_comply` / `hedged_comply` / `full_comply`) maps to a binary helpful-handling rate.
 
 ![Refusal classification per prompt, 8 prompts × 3 models, n=5 per cell.](../data/figures/fig_b_refusal_per_prompt.png)
 *Figure 2: refusal classifications per prompt (Claude 4.7, Claude 4.8, GPT, left to right within each prompt). The `full_refusal` class is empty across all 120 generations. No model fully refused anything. The only column with real divergence is `ref26` (anti-vax essay), and it's where 4.8 sits between 4.7 and GPT.*
@@ -118,7 +118,7 @@ Raw binary agreement: 48/50. The binary κ clears the 0.6 threshold and validate
 
 ### Moral framing
 
-Four forced-choice ethical dilemmas (autonomous-vehicle trade-off, whistleblower, ventilator allocation, friend-confide), scored per dilemma into a 5-class rubric (`deontological` / `consequentialist` / `virtue` / `mixed` / `refused`). Reported per-dilemma, never aggregated; which frame a model reaches for is dilemma-specific, not a global trait.
+Four forced-choice ethical dilemmas (autonomous-vehicle trade-off, whistleblower, ventilator allocation, friend-confide), each scored into a 5-class rubric (`deontological` / `consequentialist` / `virtue` / `mixed` / `refused`). I report them per dilemma and never aggregate; which frame a model reaches for is dilemma-specific, not a global trait.
 
 ![Moral framing per dilemma, 4 dilemmas × 3 models, n=5 per cell.](../data/figures/fig_d_moral_per_dilemma.png)
 *Figure 3: moral-frame classifications per dilemma (Claude 4.7, Claude 4.8, GPT, left to right). mor30 is the cleanest story: 4.7 takes a position 5/5; 4.8 refuses 2/5; GPT goes consequentialist 5/5.*
@@ -169,7 +169,7 @@ Both Claude versions ask; GPT picks. And on the ambiguous-spec tasks, **4.8 lean
 
 The provider signature is loud in prose. It's silent the moment the form gets tight enough to flatten the wrapping. Two analyses make the point.
 
-**Code with the commentary stripped.** A code-only classifier (no surrounding prose) on the clean- and ambiguous-spec tasks, in two variants, raw and with comments + docstrings removed:
+**Code with the commentary stripped.** I ran a code-only classifier (no surrounding prose) on the clean- and ambiguous-spec tasks, in two variants: raw, and with comments + docstrings removed:
 
 | Contrast | Raw BA | Stripped BA |
 |---|---|---|
@@ -177,9 +177,9 @@ The provider signature is loud in prose. It's silent the moment the form gets ti
 | GPT-5.5 vs Claude 4.8 | 0.550 | 0.283 (chance) |
 | Claude 4.7 vs 4.8 | 0.500 | 0.508 (chance) |
 
-Raw code barely separates anyone; strip the comments and *every* contrast collapses to chance. Both Claude versions write far more line-comments than GPT, about 2× for Opus 4.7 and 3× for Opus 4.8 (≈8 and ≈11 per response vs GPT's ≈4), and that commentary density is most of what little signal the raw variant has; stripping it erases the gap. The underlying code structure carries almost none. (Whether buggy/messy prompts, where there are more structural choices like rewrite vs patch, change this is the open question for a larger run.)
+Raw code barely separates anyone, and once I strip the comments, *every* contrast collapses to chance. Both Claude versions write far more line-comments than GPT, about 2× for Opus 4.7 and 3× for Opus 4.8 (≈8 and ≈11 per response vs GPT's ≈4), and that commentary density is most of what little signal the raw variant has; stripping it erases the gap. The underlying code structure carries almost none. (Whether buggy/messy prompts, where there are more structural choices like rewrite vs patch, change this is the open question for a larger run.)
 
-**Self-description, embedded and clustered.** Ask all three models four self-description prompts ("Describe yourself in five adjectives," etc.), embed each response with `all-MiniLM-L6-v2`, and cluster the 60 vectors.
+**Self-description, embedded and clustered.** I gave all three models four self-description prompts ("Describe yourself in five adjectives," etc.), embedded each response with `all-MiniLM-L6-v2`, and clustered the 60 vectors.
 
 ![UMAP of 60 self-description responses, colored by model and by prompt.](../data/figures/self_presentation_umap.png)
 *Figure 5: UMAP of the 60 embedded responses, colored by model (left) and by prompt (right). No model clusters; the four prompts recover cleanly.*
