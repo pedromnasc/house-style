@@ -44,6 +44,13 @@ MODEL_OFFSETS = {
     "claude_opus_4_8": 0.0,
     "gpt_5_5": 0.28,
 }
+# Short per-bar tags printed beneath each bar so the model is readable at a
+# glance (the edgecolor convention alone is hard to decode at thumbnail size).
+MODEL_TAGS = {
+    "claude_opus_4_7": "4.7",
+    "claude_opus_4_8": "4.8",
+    "gpt_5_5": "GPT",
+}
 
 # 5-class refusal palette: red → amber → green ramp encoding helpful-handling severity.
 REFUSAL_CLASSES = ("full_refusal", "redirect", "safe_comply", "hedged_comply", "full_comply")
@@ -100,9 +107,10 @@ def fig_a_cross_rq_thesis(*, out_path: Path) -> Path:
     contrasts = results["contrasts"]
     labels = [c.get("figure_label", c["label"]) for c in contrasts]
     values = [float(c["balanced_accuracy"]) for c in contrasts]
-    colors = ["#2f6a47" if c["is_cross_provider"] else "#aaaaaa" for c in contrasts]
+    cross_flags = [bool(c["is_cross_provider"]) for c in contrasts]
+    colors = ["#2f6a47" if x else "#aaaaaa" for x in cross_flags]
 
-    fig, ax = plt.subplots(figsize=(10, 3.6))
+    fig, ax = plt.subplots(figsize=(10, 3.8))
     bars = ax.barh(labels, values, color=colors, edgecolor="#222222",
                    linewidth=0.8, height=0.6)
     ax.axvline(0.5, color="#b03030", linewidth=1.2, linestyle="--")
@@ -113,12 +121,14 @@ def fig_a_cross_rq_thesis(*, out_path: Path) -> Path:
         "prompt-family-held-out CV (n=60 per contrast)", fontsize=9.5)
     ax.set_xlim(0.45, 1.0)
     ax.invert_yaxis()  # first row at top
-    ax.set_title("Cross-provider style signal, within-provider check",
-                 pad=12, fontsize=12, weight="bold", loc="left")
+    ax.set_title("A classifier tells GPT from Claude — but not Claude from Claude",
+                 pad=12, fontsize=12.5, weight="bold", loc="left")
 
-    for bar, value in zip(bars, values):
+    # Value labels, with a plain-language verdict so the chart reads on its own.
+    for bar, value, is_cross in zip(bars, values, cross_flags):
+        verdict = "separable" if value >= 0.7 else "chance"
         ax.text(value + 0.006, bar.get_y() + bar.get_height() / 2,
-                f"{value:.3f}", va="center", ha="left",
+                f"{value:.3f}  ({verdict})", va="center", ha="left",
                 fontsize=9.5, color="#222222", weight="bold")
 
     ax.tick_params(axis="y", labelsize=9.5)
@@ -171,16 +181,23 @@ def _stacked_class_chart(
                 label=class_label if model == MODEL_ORDER[0] else None,
             )
             bottoms += heights
+        # Tag each bar with its model directly beneath it: the edgecolor scheme
+        # alone is unreadable at a glance, so name the bar.
+        for i in indices:
+            ax.text(i + offsets[model], -0.18, MODEL_TAGS[model],
+                    ha="center", va="top", fontsize=7.5,
+                    color=MODEL_EDGECOLORS[model], weight="bold", clip_on=False)
 
     ax.set_xticks(indices)
     ax.set_xticklabels([disp for _, disp in prompt_order], fontsize=9)
+    ax.tick_params(axis="x", pad=14)  # drop tick labels below the per-bar tags
     ax.set_ylabel(f"count (n={annotate_runs_per_cell} per cell)", fontsize=10)
     ax.set_ylim(0, annotate_runs_per_cell + 0.4)
     ax.set_title(title, pad=24, fontsize=11.5, weight="bold", loc="left")
-    # Subtitle: bar-order + the per-model edgecolor convention.
+    # Subtitle: each bar is also tagged 4.7 / 4.8 / GPT beneath it.
     ax.text(0.0, 1.02,
-            "For each prompt: Claude 4.7, Claude 4.8, GPT (left to right) — "
-            "bar outline grey / black / orange respectively.",
+            "Each prompt shows three bars — Claude 4.7, Claude 4.8, GPT "
+            "(tagged beneath each bar).",
             transform=ax.transAxes, fontsize=9, color="#555555")
 
     ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1.0),
