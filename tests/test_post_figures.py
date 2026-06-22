@@ -92,7 +92,7 @@ def test_post_headline_table_matches_tracked_results_file():
         for c in data["contrasts"]
     ]
 
-    lines = (pf.ROOT / "post.md").read_text().splitlines()
+    lines = (pf.ROOT / "docs" / "post.md").read_text().splitlines()
     header_idx = lines.index("| Contrast | Balanced accuracy | vs chance |")
     rows = []
     for line in lines[header_idx + 2:]:

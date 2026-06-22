@@ -64,7 +64,7 @@ def test_coding_non_shared_rows_are_48_addon_only():
 
 
 def test_post_coding_scope_points_to_tracked_summary():
-    post = (ROOT / "post.md").read_text()
+    post = (ROOT / "docs" / "post.md").read_text()
 
     assert "data/results/coding_shared_scope.json" in post
     assert "C8-C11" not in post
