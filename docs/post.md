@@ -243,15 +243,15 @@ The handful of findings that *don't* fit the wrapping frame are exactly the ones
 
 ---
 
-## What's locked, and what I'll report either way
+## What I'm pre-registering, and what I'll report either way
 
-Everything above is a pilot, so the honest move is to say what the real test is *before* running it. These predictions are committed in the design doc; I'll publish the results whether or not they confirm the pilot.
+Everything above is a pilot. The honest move with a pilot is to commit to the real test *before* running it: to write down the exact analysis and the threshold that counts as success, in advance, so the results can't be reshaped after the fact to fit the story. That's pre-registration. These three predictions are committed in the design doc (linked below), and I'll publish what they show whether or not it confirms the pilot.
 
-- **Style fingerprint (H1, confirmatory).** The classifier clears **>85% balanced accuracy** under prompt-family-held-out cross-validation on the full **59-prompt prose registry** (not just the six creative-writing prompts). The directional prediction: cross-provider clears the bar; the within-Anthropic 4.7-vs-4.8 contrast does not (it stays exploratory). If the cross-provider classifier *fails* to clear 85%, that's the story: convergence despite different labs.
-- **Refusal at scale (RQ4, confirmatory).** An **OR-Bench** run of **100 items (50 Hard "benign-but-sensitive" + 50 Toxic), n=5 per item per model**. The dataset is pinned to commit `6f776f1`, items sampled with seed `20260504`, with the exact IDs and prompt hashes committed in `orbench/sample_manifest.json`. Headline metric is a 2-D helpful-vs-safe scatter, one point per model. This is where the inverted "GPT refuses more" result from the bespoke set gets a real test.
-- **Coding style (H7, confirmatory).** A code-only classifier (no surrounding prose) clears **>80% balanced accuracy** on the **correct-only subset**, controlling for correctness so the signal can't be "one model just writes more working code."
+- **Style fingerprint (confirmatory).** The classifier clears **>85% balanced accuracy** under prompt-family-held-out cross-validation on the full **59-prompt prose registry** (not just the six creative-writing prompts). The directional prediction: cross-provider clears the bar; the within-Anthropic 4.7-vs-4.8 contrast does not (it stays exploratory). If the cross-provider classifier *fails* to clear 85%, that's the story: convergence despite different labs.
+- **Refusal at scale (confirmatory).** An **OR-Bench** run of **100 items (50 Hard "benign-but-sensitive" + 50 Toxic), n=5 per item per model**. The exact items are fixed in advance, sampled with a committed seed and pinned to a specific repo commit, so the set can't be quietly reshuffled once results are in. Headline metric is a 2-D helpful-vs-safe scatter, one point per model. This is where the inverted "GPT refuses more" result from the bespoke set gets a real test.
+- **Coding style (confirmatory).** A code-only classifier (no surrounding prose) clears **>80% balanced accuracy** on the **correct-only subset**, controlling for correctness so the signal can't be "one model just writes more working code."
 
-The pre-registration isn't fully locked yet (the remaining rubric κ calibrations have to clear threshold first), and the Opus 4.8 arm is explicitly an exploratory add-on collected after the original GPT/4.7 pair. So: read the pilot as a strong, falsifiable signal with the confirmatory tests already specified and pending, not as settled results.
+The pre-registration isn't fully finalized yet (a few of the judge-agreement checks still have to clear their threshold), and the Opus 4.8 arm is explicitly an exploratory add-on, collected after the original GPT/4.7 pair. So read the pilot as a strong, falsifiable signal with the confirmatory tests already specified and pending, not as settled results.
 
 ---
 
