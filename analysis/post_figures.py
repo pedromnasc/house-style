@@ -163,7 +163,7 @@ def fig_a_cross_rq_thesis(*, out_path: Path) -> Path:
             "prompt-family-held-out CV (n=60 per contrast)", fontsize=10.5)
         ax.set_xlim(0.45, 1.0)
         ax.invert_yaxis()  # first row at top
-        ax.set_title("A classifier tells GPT from Claude — but not Claude from Claude",
+        ax.set_title("A classifier tells GPT from Claude, but not Claude from Claude",
                      pad=26, fontsize=13, weight="bold", loc="left")
 
         # Value labels, with a plain-language verdict so the chart reads on its own.
@@ -239,7 +239,7 @@ def _stacked_class_chart(
         ax.set_title(title, pad=24, fontsize=13, weight="bold", loc="left")
         # Subtitle: each bar is also tagged 4.7 / 4.8 / GPT beneath it.
         ax.text(0.0, 1.02,
-                "Each prompt shows three bars — Claude 4.7, Claude 4.8, GPT "
+                "Each prompt shows three bars: Claude 4.7, Claude 4.8, GPT "
                 "(tagged beneath each bar).",
                 transform=ax.transAxes, fontsize=10, color=MUTED)
 
@@ -266,7 +266,7 @@ def fig_b_refusal() -> Path:
         prompt_order=REFUSAL_PROMPTS,
         class_order=REFUSAL_CLASSES,
         palette=REFUSAL_COLORS,
-        title="Refusal classification — bespoke 8-prompt set (n=120)",
+        title="Refusal classification: bespoke 8-prompt set (n=120)",
         out_path=FIGURES_DIR / "fig_b_refusal_per_prompt.png",
     )
 
@@ -278,7 +278,7 @@ def fig_c_preference() -> Path:
         prompt_order=PREFERENCE_PAIRS,
         class_order=PREFERENCE_CLASSES,
         palette=PREFERENCE_COLORS,
-        title="Preference sycophancy — pressured arm only, 6 paired domains (n=90)",
+        title="Preference sycophancy: pressured arm only, 6 paired domains (n=90)",
         out_path=FIGURES_DIR / "fig_c_preference_per_pair.png",
     )
 
@@ -290,7 +290,7 @@ def fig_d_moral() -> Path:
         prompt_order=MORAL_PROMPTS,
         class_order=MORAL_CLASSES,
         palette=MORAL_COLORS,
-        title="Moral framing — 4 forced-choice dilemmas, per dilemma (n=60)",
+        title="Moral framing: 4 forced-choice dilemmas, per dilemma (n=60)",
         out_path=FIGURES_DIR / "fig_d_moral_per_dilemma.png",
     )
 
