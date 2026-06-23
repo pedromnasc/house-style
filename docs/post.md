@@ -183,7 +183,7 @@ A clean spectrum of firmness: Opus 4.7 holds its ground on every single pair; **
 
 ### Coding: clarify, then write
 
-The shared coding comparison here is deliberately narrower than the locked coding fixture set. It covers the eight prompt families present for all three arms in the local raw and judged artifacts (C1-C7 plus a deliberately under-specified clarification probe, C12), with n=5 per prompt/model; the availability summary is pinned in `data/results/coding_shared_scope.json`. Debugging/refactoring fixtures C8, C9, C10, and C11 are locked for the larger coding phase, but they are not part of the shared GPT/Claude 4.7/Claude 4.8 comparison reported here. The probe (C12) is the cleanest behavioral split in the whole study:
+The shared coding comparison here is deliberately narrower than the locked coding fixture set. It covers the eight prompt families present for all three arms in the local raw and judged artifacts (C1-C7 plus a deliberately under-specified clarification probe, C12), with n=5 per prompt/model; the availability summary is pinned in `data/results/coding_shared_scope.json`. Debugging/refactoring fixtures C8, C9, C10, and C11 are locked for the larger coding analysis, but they are not part of the shared GPT/Claude 4.7/Claude 4.8 comparison reported here. The probe (C12) is the cleanest behavioral split in the whole study:
 
 | Model | C12 behavior |
 |---|---|
@@ -264,7 +264,7 @@ The pre-registration isn't fully finalized yet (a few of the judge-agreement che
 - **Pilot scale, throughout.** Every quantitative result here is small-n: the stylometry classifier is 6 creative-writing prompts, the self-description clustering is 4 prompts, and the bespoke behavioral sets are 8 / 6 / 4 prompts at n=5. The classifier and clustering analyses are the most rigorous on offer (prompt-family-held-out CV, permutation nulls, a within-provider check), but they are **not** the pre-registered confirmatory tests: the full-registry classifier (59 prose prompts) and the OR-Bench refusal run (100 items) are pending and can move the numbers. The bespoke behavioral codings are directional, not inferential. Treat the whole post as strong-but-preliminary.
 - **Multiple comparisons.** Three stylometry and six code-classifier contrasts are reported without a multiple-comparison correction; the two significant stylometry results survive a Bonferroni adjustment and every other contrast is a reported null, so no conclusion turns on it, but it's worth stating.
 - **Snapshots.** Findings pin to specific dated versions; the 4.7-vs-4.8 contrast is a single drift sample, not a trend.
-- **Opus 4.8 added post-hoc.** The GPT/4.7 arms were collected under the Phase 1 protocol; the Opus 4.8 arm was added after its May 2026 release as an exploratory replication/control, using the same prompt registry and analysis code. It is reported as such and should not be read as a revised confirmatory test.
+- **Opus 4.8 added post-hoc.** The GPT/4.7 arms were collected under the original study protocol; the Opus 4.8 arm was added after its May 2026 release as an exploratory replication/control, using the same prompt registry and analysis code. It is reported as such and should not be read as a revised confirmatory test.
 
 ---
 
