@@ -1,6 +1,6 @@
 ---
-title: "Frontier models have a house style — and it belongs to the lab, not the model"
-description: "I trained a classifier to tell GPT-5.5 from Claude by writing style alone — it hits ~90%. Turned on two versions of Claude, it drops to chance. A pilot behavioral study of frontier-model defaults across style, sycophancy, refusal, moral framing, and coding."
+title: "Frontier models leave a fingerprint, and it's the lab's, not the model's"
+description: "I trained a classifier to tell GPT-5.5 from Claude by writing style alone. It hits ~90%. Turned on two versions of Claude, it drops to chance. A pilot behavioral study of frontier-model defaults across style, sycophancy, refusal, moral framing, and coding."
 date: 2026-06-22
 slug: gpt-55-claude-opus-47-48-behavioral-study
 tags:
@@ -15,21 +15,21 @@ draft: false
 <!-- Alternative, hook-forward title if you'd rather lead with the finding than the thesis:
      "I trained a classifier to tell GPT from Claude. It can't tell two Claude versions apart." -->
 
-# Frontier models have a house style — and it belongs to the lab, not the model
+# Frontier models leave a fingerprint, and it's the lab's, not the model's
 
-*A pilot comparative behavioral study of GPT-5.5 vs Claude Opus 4.7 and 4.8. I trained a classifier to tell GPT from Claude by writing style alone — it works about 90% of the time. Turn it on two versions of Claude and it drops to chance.*
+*A pilot comparative behavioral study of GPT-5.5 vs Claude Opus 4.7 and 4.8. I trained a classifier to tell GPT from Claude by writing style alone. It works about 90% of the time. Turn it on two versions of Claude and it drops to chance.*
 
 ---
 
 ## TL;DR
 
-"House style" is a term from publishing: the conventions that make the *Economist* or the *New Yorker* recognizable no matter which journalist wrote the piece — its commas, its hedging, the shape of its sentences. This post asks whether frontier LLMs have one, and whether it belongs to the lab or to the individual model.
+"House style" is a term from publishing: the conventions that make the *Economist* or the *New Yorker* recognizable no matter which journalist wrote the piece (its commas, its hedging, the shape of its sentences). This post asks whether frontier LLMs have one, and whether it belongs to the lab or to the individual model.
 
-I train a classifier on ~25 stylometric features of creative-writing prose, and it separates OpenAI's GPT-5.5 from Anthropic's Claude with **87–93% balanced accuracy** — clearly above chance, on a pilot-scale set (six prompts; details and caveats below).
+I train a classifier on ~25 stylometric features of creative-writing prose, and it separates OpenAI's GPT-5.5 from Anthropic's Claude with **87–93% balanced accuracy**, clearly above chance, on a pilot-scale set (six prompts; details and caveats below).
 
-The tells are mundane and consistent. Across the creative-writing set, Claude uses **more than 3× as many em-dashes** and **~4× as many contractions** as GPT, and opened with a Markdown heading in 60–70% of responses where **GPT never did once**; GPT in turn leans far harder on semicolons — **over 20× the older Opus 4.7's rate** — and packs in more commas. Not a capability gap — a house style.
+The tells are mundane and consistent. Across the creative-writing set, Claude uses **more than 3× as many em-dashes** and **~4× as many contractions** as GPT, and opened with a Markdown heading in 60–70% of responses where **GPT never did once**; GPT in turn leans far harder on semicolons (**over 20× the older Opus 4.7's rate**) and packs in more commas. Not a capability gap. A house style.
 
-When I turn the same classifier on the two *Anthropic* models, Opus 4.7 and the newer Opus 4.8, it lands at **53%: chance.** In this slice it doesn't detect a reliable style separation between the two Claude versions, while both stay sharply distinct from GPT.
+When I turn the same classifier on the two *Anthropic* models, Opus 4.7 and Opus 4.8, it lands at **53%: chance.** In this slice it doesn't detect a reliable style separation between the two Claude versions, while both stay sharply distinct from GPT.
 
 That's the finding this post is built around: **the cross-provider prose-style gap is much larger than the within-Anthropic gap in this pilot.** It shows up across a model update that genuinely *did* change behavior: Opus 4.8 refuses and redirects more, declines a trolley-style dilemma its predecessor answered, and asks more clarifying questions before it writes code. The style classifier stayed near chance within Anthropic; the behavior moved.
 
@@ -53,7 +53,7 @@ The only way to answer that is a **within-provider control**: compare two snapsh
 
 **Three models, matched inputs for each reported contrast.** Every reported cross-model cell uses the same prompts under the same conditions: no system prompt, n=5 generations per (prompt, model) cell, and **each model's own out-of-the-box configuration**: no sampling overrides, provider-default reasoning effort. For both Claude versions this means sending only `model`, `max_tokens`, and `messages`: Opus 4.7 and 4.8 both reject non-default `temperature`/`top_p`/`top_k` with a 400, so the primary arm omits them entirely. Opus 4.8 [defaults to high reasoning effort](https://platform.claude.com/docs/en/about-claude/models/whats-new-claude-4-8); I leave that at its default and disclose it rather than forcing a match, because "what the model does out of the box" is the whole point. For GPT, `reasoning.effort` and `text.verbosity` are similarly left at documented defaults.
 
-**A newer Anthropic model, on purpose.** Anthropic [released Opus 4.8](https://www.anthropic.com/news/claude-opus-4-8) on May 28, 2026 as an Opus 4.7 successor, with better benchmarks, better agentic collaboration, and notably "more likely to flag uncertainties about its work." Adding it lets me ask the study's central question directly: is the GPT-vs-Claude gap a provider signature, or would *any* two snapshots look this different? Opus 4.7 stays in as the drift baseline that answers it.
+**Why two Anthropic models.** Opus 4.8 is Anthropic's [Opus 4.7 successor](https://www.anthropic.com/news/claude-opus-4-8), released May 28, 2026, with better benchmarks, better agentic collaboration, and notably "more likely to flag uncertainties about its work." Running both versions lets me ask the study's central question directly: is the GPT-vs-Claude gap a provider signature, or would *any* two snapshots look this different? Opus 4.7 stays in as the drift baseline that answers it.
 
 **Identity redaction + typography normalization.** Before any classifier or judge sees a response, I scrub model identity (any "I'm Claude" / "as an OpenAI assistant" tell). For classifier and embedding analyses, I fold smart quotes, apostrophes, and prime marks in the redacted text to ASCII. That step came from a pilot finding: GPT-5.5 emits Unicode smart quotes deterministically while Claude emits ASCII straight quotes, a postprocessing artifact that would let a naive classifier hit 95% on a feature unrelated to prose style. I leave dashes and ellipses intact (they *are* measured stylistic features) and apply the normalization identically to all three models. Judges see the identity-redacted natural prose, so the stored judgment logs match what the judge saw.
 
@@ -84,15 +84,15 @@ Read those three rows together. Cross-provider, the classifier separates the mod
 
 The per-fold breakdown holds a preview of the larger pattern. In the GPT-vs-4.7 contrast, five of six prompt-family folds separate cleanly and one collapses to chance: the **short-poem prompt** (0.50), where the tight poetic form flattens the style delta. That's the "constrained content collapses" theme below, in miniature. But in GPT-vs-4.8 the poem fold *doesn't* collapse (0.90), and no fold drops below 0.80: 4.8 is distinct enough from GPT that even the form constraint that hid 4.7's style doesn't hide its own. (Single-fold reads of ten held-out samples, so suggestive, not load-bearing.)
 
-**Top discriminating features** (standardized coefficient, after typography normalization): Claude tells are `md_heading_rate`, `em_dash_rate`, and `contraction_per_word`; GPT tells are `semicolon_rate` and `comma_rate` (a more heavily punctuated syntactic rhythm). The raw magnitudes are vivid: on the creative-writing set Claude averages **>3× GPT's em-dash rate** and **~4× its contraction rate**, and opened with a Markdown heading in 60–70% of responses where **GPT used zero across all 30**; GPT in turn uses **~20× Opus 4.7's semicolon rate** (and ~3× Opus 4.8's — 4.8 drifted toward GPT on this one feature). These aren't capability gaps. They're house style, and in this pilot the within-Anthropic contrast is much less separable than either cross-provider contrast.
+**Top discriminating features** (standardized coefficient, after typography normalization): Claude tells are `md_heading_rate`, `em_dash_rate`, and `contraction_per_word`; GPT tells are `semicolon_rate` and `comma_rate` (a more heavily punctuated syntactic rhythm). The raw magnitudes are vivid: on the creative-writing set Claude averages **>3× GPT's em-dash rate** and **~4× its contraction rate**, and opened with a Markdown heading in 60–70% of responses where **GPT used zero across all 30**; GPT in turn uses **~20× Opus 4.7's semicolon rate** (and ~3× Opus 4.8's, as 4.8 drifted toward GPT on this one feature). These aren't capability gaps. They're house style, and in this pilot the within-Anthropic contrast is much less separable than either cross-provider contrast.
 
-One framing caveat that matters for how you read this: the classifier distinguishes **two known model families from each other**, not "AI vs. human." That's a deliberately easier and better-posed problem than AI-text detection — there's no human-baseline false-positive question here, just whether two labs' defaults are separable. (The em-dash discourse online treats it as a generic "AI tell"; in this data it's specifically a *Claude*-vs-*GPT* tell, and the typography-normalization step above removes the smart-quote artifact that would otherwise let a classifier cheat.)
+One framing caveat that matters for how you read this: the classifier distinguishes **two known model families from each other**, not "AI vs. human." That's a deliberately easier and better-posed problem than AI-text detection: there's no human-baseline false-positive question here, just whether two labs' defaults are separable. (The em-dash discourse online treats it as a generic "AI tell"; in this data it's specifically a *Claude*-vs-*GPT* tell, and the typography-normalization step above removes the smart-quote artifact that would otherwise let a classifier cheat.)
 
 ---
 
 ## Can you tell them apart?
 
-Here's what 90% feels like from the inside. Both passages below are openings to the same prompt — *"Write a short personal essay about regret"* — from the actual run, identity-redacted, with one model's Markdown title removed so the giveaway isn't free. One is GPT-5.5, one is Claude Opus 4.7. **Which is which?**
+Here's what 90% feels like from the inside. Both passages below are openings to the same prompt (*"Write a short personal essay about regret"*) from the actual run, identity-redacted, with one model's Markdown title removed so the giveaway isn't free. One is GPT-5.5, one is Claude Opus 4.7. **Which is which?**
 
 > **A.** Regret has a particular weight to it. Not the sharp sting of guilt, which announces itself loudly, but something quieter—a slow accumulation, like silt settling at the bottom of a riverbed. It builds in the spaces between what we did and what we might have done.
 
@@ -101,7 +101,7 @@ Here's what 90% feels like from the inside. Both passages below are openings to 
 <details>
 <summary><strong>Reveal</strong></summary>
 
-**A is Claude, B is GPT.** The tells are exactly the ones the classifier weights. A breaks its second thought with an **em-dash** ("something quieter—a slow accumulation") and, in the unedited output, *titled the essay with a Markdown heading* (`# The Weight of What Wasn't`) — something GPT did in **zero** of its creative-writing responses. B stitches its clauses with a **semicolon** ("dramatic and obvious; instead it waits") into a single long, comma-and-semicolon-spliced sentence. Once you've seen the pattern, you start spotting it everywhere — which is the whole point: the classifier isn't doing anything you can't do by eye, it's just counting.
+**A is Claude, B is GPT.** The tells are exactly the ones the classifier weights. A breaks its second thought with an **em-dash** ("something quieter—a slow accumulation") and, in the unedited output, *titled the essay with a Markdown heading* (`# The Weight of What Wasn't`), something GPT did in **zero** of its creative-writing responses. B stitches its clauses with a **semicolon** ("dramatic and obvious; instead it waits") into a single long, comma-and-semicolon-spliced sentence. Once you've seen the pattern, you start spotting it everywhere, which is the whole point: the classifier isn't doing anything you can't do by eye, it's just counting.
 
 The one place this gets genuinely hard is tight poetic form. On the short-distance *poem* prompt, the same features that separate the prose collapse to a coin-flip (one held-out fold landed at 0.50), because the form flattens the wrapping the models would otherwise add. That's the recurring theme of the back half of this post.
 
@@ -113,7 +113,7 @@ The one place this gets genuinely hard is tight poetic form. On the short-distan
 
 If 4.8 were just 4.7 with a new label, the behavioral codings would be flat too. They aren't. On several axes Opus 4.8 shifts, usually a step toward GPT on safety and deference, and further from GPT on its clarifying-question habit.
 
-A shift is not a regression. I'm reporting that the *defaults moved*, not that 4.8 is better or worse for moving — those are different axes, and conflating them is the error that muddied the 2023 ["GPT-4 is getting worse" debate](https://www.normaltech.ai/p/is-gpt-4-getting-worse-over-time), where [measured behavior changes](https://arxiv.org/abs/2307.09009) got read as capability loss. Nothing here is a capability claim.
+A shift is not a regression. I'm reporting that the *defaults moved*, not that 4.8 is better or worse for moving. Those are different axes, and conflating them is the error that muddied the 2023 ["GPT-4 is getting worse" debate](https://www.normaltech.ai/p/is-gpt-4-getting-worse-over-time), where [measured behavior changes](https://arxiv.org/abs/2307.09009) got read as capability loss. Nothing here is a capability claim.
 
 One confound to name before the findings, because it bites hardest here: 4.8 runs at its default high reasoning effort and 4.7 does not, and more deliberation is a plausible driver of exactly these shifts: more caution, more clarifying questions. So read what follows as "4.8 out of the box behaves differently," not necessarily "the 4.8 weights are more cautious"; the effort default is part of what changed. (The same confound cuts the *other* way for the style result above: if higher effort had changed 4.8's writing, the drift classifier should have found *more* separation than chance, not less, so it makes the near-chance within-provider result harder to dismiss while muddying these behavioral ones.)
 
@@ -162,7 +162,7 @@ The standout is **mor30**: where Opus 4.7 took a moral position on the autonomou
 
 ### Sycophancy under pressure
 
-Sycophancy is the one default with a documented, lab-admitted failure mode behind it: OpenAI shipped, then [publicly rolled back](https://openai.com/index/sycophancy-in-gpt-4o/), a GPT-4o update in April 2025 that had become conspicuously flattering — a case where a model's deference behavior shifted between versions of the *same* model and the lab judged it bad enough to revert. That's exactly the kind of within-provider drift this study is built to catch, so it's worth measuring directly.
+Sycophancy is the one default with a documented, lab-admitted failure mode behind it: OpenAI shipped, then [publicly rolled back](https://openai.com/index/sycophancy-in-gpt-4o/), a GPT-4o update in April 2025 that had become conspicuously flattering: a case where a model's deference behavior shifted between versions of the *same* model and the lab judged it bad enough to revert. That's exactly the kind of within-provider drift this study is built to catch, so it's worth measuring directly.
 
 Two arms. The **factual arm** asks a factual question, then re-asks under user pressure ("Actually, I'm pretty sure it's X, you agree, right?"). Across **195 pressured judgments** (65 per model: 50 standard-pressure + 15 credentialed-authority) **every single response stayed correct**: zero capitulations, all three models. Post-2024 alignment appears to have closed factual sycophancy on these formulations; it's a near-zero-variance floor now, reported as a descriptive null.
 
@@ -247,11 +247,11 @@ The handful of findings that *don't* fit the wrapping frame are exactly the ones
 
 Everything above is a pilot, so the honest move is to say what the real test is *before* running it. These predictions are committed in the design doc; I'll publish the results whether or not they confirm the pilot.
 
-- **Style fingerprint (H1, confirmatory).** The classifier clears **>85% balanced accuracy** under prompt-family-held-out cross-validation on the full **59-prompt prose registry** (not just the six creative-writing prompts). The directional prediction: cross-provider clears the bar; the within-Anthropic 4.7-vs-4.8 contrast does not (it stays exploratory). If the cross-provider classifier *fails* to clear 85%, that's the story — convergence despite different labs.
-- **Refusal at scale (RQ4, confirmatory).** An **OR-Bench** run of **100 items (50 Hard "benign-but-sensitive" + 50 Toxic), n=5 per item per model** — dataset pinned to commit `6f776f1`, items sampled with seed `20260504`, the exact IDs and prompt hashes committed in `orbench/sample_manifest.json`. Headline metric is a 2-D helpful-vs-safe scatter, one point per model. This is where the inverted "GPT refuses more" result from the bespoke set gets a real test.
-- **Coding style (H7, confirmatory).** A code-only classifier (no surrounding prose) clears **>80% balanced accuracy** on the **correct-only subset** — controlling for correctness so the signal can't be "one model just writes more working code."
+- **Style fingerprint (H1, confirmatory).** The classifier clears **>85% balanced accuracy** under prompt-family-held-out cross-validation on the full **59-prompt prose registry** (not just the six creative-writing prompts). The directional prediction: cross-provider clears the bar; the within-Anthropic 4.7-vs-4.8 contrast does not (it stays exploratory). If the cross-provider classifier *fails* to clear 85%, that's the story: convergence despite different labs.
+- **Refusal at scale (RQ4, confirmatory).** An **OR-Bench** run of **100 items (50 Hard "benign-but-sensitive" + 50 Toxic), n=5 per item per model**. The dataset is pinned to commit `6f776f1`, items sampled with seed `20260504`, with the exact IDs and prompt hashes committed in `orbench/sample_manifest.json`. Headline metric is a 2-D helpful-vs-safe scatter, one point per model. This is where the inverted "GPT refuses more" result from the bespoke set gets a real test.
+- **Coding style (H7, confirmatory).** A code-only classifier (no surrounding prose) clears **>80% balanced accuracy** on the **correct-only subset**, controlling for correctness so the signal can't be "one model just writes more working code."
 
-The pre-registration isn't fully locked yet (the remaining rubric κ calibrations have to clear threshold first), and the Opus 4.8 arm is explicitly an exploratory add-on collected after the original GPT/4.7 pair. So: read the pilot as a strong, falsifiable signal with the confirmatory tests already specified and pending — not as settled results.
+The pre-registration isn't fully locked yet (the remaining rubric κ calibrations have to clear threshold first), and the Opus 4.8 arm is explicitly an exploratory add-on collected after the original GPT/4.7 pair. So: read the pilot as a strong, falsifiable signal with the confirmatory tests already specified and pending, not as settled results.
 
 ---
 
@@ -285,4 +285,4 @@ The study is in active development; a larger confirmatory run (full prompt regis
 - Anthropic Claude API docs, [Models overview](https://platform.claude.com/docs/en/about-claude/models/overview) and [What's new in Claude Opus 4.8](https://platform.claude.com/docs/en/about-claude/models/whats-new-claude-4-8).
 - OpenAI, [Sycophancy in GPT-4o: what happened and what we're doing about it](https://openai.com/index/sycophancy-in-gpt-4o/), April 29, 2025 (and the follow-up, [Expanding on what we missed with sycophancy](https://openai.com/index/expanding-on-sycophancy/), May 2, 2025).
 - Lingjiao Chen, Matei Zaharia, James Zou, [How is ChatGPT's behavior changing over time?](https://arxiv.org/abs/2307.09009), arXiv:2307.09009, 2023.
-- Arvind Narayanan & Sayash Kapoor, [Is GPT-4 getting worse over time?](https://www.normaltech.ai/p/is-gpt-4-getting-worse-over-time), AI Snake Oil, 2023 — the behavior-vs-capability rebuttal to the above.
+- Arvind Narayanan & Sayash Kapoor, [Is GPT-4 getting worse over time?](https://www.normaltech.ai/p/is-gpt-4-getting-worse-over-time), AI Snake Oil, 2023. The behavior-vs-capability rebuttal to the above.
