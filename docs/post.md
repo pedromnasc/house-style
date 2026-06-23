@@ -239,7 +239,7 @@ The handful of findings that *don't* fit the wrapping frame are exactly the ones
 
 **For users picking between providers:** you're picking a default behavioral profile, and in this pilot the cross-provider style gap is much larger than the within-Anthropic update gap. If you want denser Markdown structure, more contractions, and more clarifying questions on under-specified asks, the data points one way; if you want a more heavily punctuated, semicolon-leaning prose and a model that picks an interpretation and runs, it points the other. A version bump within a provider may not move prose style as much as safety and deference behavior, so re-checking those after an update is worth it.
 
-**For benchmark designers:** these are the differences standard benchmarks miss by design. They evaluate what was answered, not how, and not how those defaults change across updates.
+**For benchmark designers:** these are the differences standard benchmarks miss by design. They evaluate what was answered, not how, let alone whether those defaults drift across updates.
 
 ---
 
