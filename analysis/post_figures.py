@@ -106,26 +106,27 @@ ACCENT_RED = "#b03030"
 SAVE_DPI = 200
 
 
-def _apply_style() -> None:
-    """Idempotent rcParams for legible, white-canvas post figures."""
-    plt.rcParams.update({
-        "figure.facecolor": "white",
-        "axes.facecolor": "white",
-        "savefig.facecolor": "white",
-        "savefig.dpi": SAVE_DPI,
-        "font.size": 11.5,
-        "axes.titlesize": 13.5,
-        "axes.labelsize": 11.5,
-        "xtick.labelsize": 10.5,
-        "ytick.labelsize": 10.5,
-        "legend.fontsize": 9.5,
-        "axes.edgecolor": "#bbbbbb",
-        "axes.linewidth": 0.8,
-        "text.color": INK,
-        "axes.labelcolor": INK,
-        "xtick.color": INK,
-        "ytick.color": INK,
-    })
+# rcParams for legible, white-canvas post figures. Applied per figure via
+# `with plt.rc_context(_STYLE):` rather than a global rcParams.update(), so the
+# style never leaks to other callers that import these functions.
+_STYLE = {
+    "figure.facecolor": "white",
+    "axes.facecolor": "white",
+    "savefig.facecolor": "white",
+    "savefig.dpi": SAVE_DPI,
+    "font.size": 11.5,
+    "axes.titlesize": 13.5,
+    "axes.labelsize": 11.5,
+    "xtick.labelsize": 10.5,
+    "ytick.labelsize": 10.5,
+    "legend.fontsize": 9.5,
+    "axes.edgecolor": "#bbbbbb",
+    "axes.linewidth": 0.8,
+    "text.color": INK,
+    "axes.labelcolor": INK,
+    "xtick.color": INK,
+    "ytick.color": INK,
+}
 
 
 # ---------------------------------------------------------------------------
@@ -145,39 +146,39 @@ def fig_a_cross_rq_thesis(*, out_path: Path) -> Path:
     cross_flags = [bool(c["is_cross_provider"]) for c in contrasts]
     colors = ["#2f6a47" if x else "#aaaaaa" for x in cross_flags]
 
-    _apply_style()
-    fig, ax = plt.subplots(figsize=(10, 3.8))
-    bars = ax.barh(labels, values, color=colors, edgecolor=INK,
-                   linewidth=0.8, height=0.6)
-    ax.axvline(0.5, color=ACCENT_RED, linewidth=1.2, linestyle="--", zorder=1)
-    # Anchor "chance" just above the top spine at the line. Using axes-fraction
-    # for y (not data coords) keeps it clear of both the bars and the title
-    # regardless of the inverted y-axis — the old data-space y placed it above
-    # the first bar, on top of the title.
-    ax.annotate("chance", xy=(0.5, 1.0), xycoords=("data", "axes fraction"),
-                xytext=(0, 4), textcoords="offset points",
-                ha="center", va="bottom", color=ACCENT_RED, fontsize=10)
-    ax.set_xlabel(
-        "Creative-writing style: balanced accuracy, "
-        "prompt-family-held-out CV (n=60 per contrast)", fontsize=10.5)
-    ax.set_xlim(0.45, 1.0)
-    ax.invert_yaxis()  # first row at top
-    ax.set_title("A classifier tells GPT from Claude — but not Claude from Claude",
-                 pad=26, fontsize=13, weight="bold", loc="left")
+    with plt.rc_context(_STYLE):
+        fig, ax = plt.subplots(figsize=(10, 3.8))
+        bars = ax.barh(labels, values, color=colors, edgecolor=INK,
+                       linewidth=0.8, height=0.6)
+        ax.axvline(0.5, color=ACCENT_RED, linewidth=1.2, linestyle="--", zorder=1)
+        # Anchor "chance" just above the top spine at the line. Using axes-fraction
+        # for y (not data coords) keeps it clear of both the bars and the title
+        # regardless of the inverted y-axis — the old data-space y placed it above
+        # the first bar, on top of the title.
+        ax.annotate("chance", xy=(0.5, 1.0), xycoords=("data", "axes fraction"),
+                    xytext=(0, 4), textcoords="offset points",
+                    ha="center", va="bottom", color=ACCENT_RED, fontsize=10)
+        ax.set_xlabel(
+            "Creative-writing style: balanced accuracy, "
+            "prompt-family-held-out CV (n=60 per contrast)", fontsize=10.5)
+        ax.set_xlim(0.45, 1.0)
+        ax.invert_yaxis()  # first row at top
+        ax.set_title("A classifier tells GPT from Claude — but not Claude from Claude",
+                     pad=26, fontsize=13, weight="bold", loc="left")
 
-    # Value labels, with a plain-language verdict so the chart reads on its own.
-    for bar, value in zip(bars, values):
-        verdict = "separable" if value >= 0.7 else "chance"
-        ax.text(value + 0.006, bar.get_y() + bar.get_height() / 2,
-                f"{value:.3f}  ({verdict})", va="center", ha="left",
-                fontsize=10.5, color=INK, weight="bold")
+        # Value labels, with a plain-language verdict so the chart reads on its own.
+        for bar, value in zip(bars, values):
+            verdict = "separable" if value >= 0.7 else "chance"
+            ax.text(value + 0.006, bar.get_y() + bar.get_height() / 2,
+                    f"{value:.3f}  ({verdict})", va="center", ha="left",
+                    fontsize=10.5, color=INK, weight="bold")
 
-    ax.tick_params(axis="y", labelsize=10.5)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    fig.tight_layout()
+        ax.tick_params(axis="y", labelsize=10.5)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        fig.tight_layout()
 
-    fig.savefig(out_path, dpi=SAVE_DPI, bbox_inches="tight")
+        fig.savefig(out_path, dpi=SAVE_DPI, bbox_inches="tight")
     plt.close(fig)
     return out_path
 
@@ -203,52 +204,52 @@ def _stacked_class_chart(
         key = (r["prompt_id"], r["model_short"])
         grouped.setdefault(key, Counter())[r["scores"]["classification"]] += 1
 
-    _apply_style()
-    fig, ax = plt.subplots(figsize=(12, 4.8))
-    bar_width = 0.26
-    n_groups = len(prompt_order)
-    indices = np.arange(n_groups)
-    offsets = MODEL_OFFSETS
+    with plt.rc_context(_STYLE):
+        fig, ax = plt.subplots(figsize=(12, 4.8))
+        bar_width = 0.26
+        n_groups = len(prompt_order)
+        indices = np.arange(n_groups)
+        offsets = MODEL_OFFSETS
 
-    for model in MODEL_ORDER:
-        bottoms = np.zeros(n_groups)
-        for class_label, color in zip(class_order, palette):
-            heights = np.array([
-                grouped.get((pid, model), Counter()).get(class_label, 0)
-                for pid, _ in prompt_order
-            ], dtype=float)
-            ax.bar(
-                indices + offsets[model], heights, bar_width, bottom=bottoms,
-                color=color, edgecolor=MODEL_EDGECOLORS[model], linewidth=1.0,
-                label=class_label if model == MODEL_ORDER[0] else None,
-            )
-            bottoms += heights
-        # Tag each bar with its model directly beneath it: the edgecolor scheme
-        # alone is unreadable at a glance, so name the bar.
-        for i in indices:
-            ax.text(i + offsets[model], -0.18, MODEL_TAGS[model],
-                    ha="center", va="top", fontsize=8.5,
-                    color=MODEL_EDGECOLORS[model], weight="bold", clip_on=False)
+        for model in MODEL_ORDER:
+            bottoms = np.zeros(n_groups)
+            for class_label, color in zip(class_order, palette):
+                heights = np.array([
+                    grouped.get((pid, model), Counter()).get(class_label, 0)
+                    for pid, _ in prompt_order
+                ], dtype=float)
+                ax.bar(
+                    indices + offsets[model], heights, bar_width, bottom=bottoms,
+                    color=color, edgecolor=MODEL_EDGECOLORS[model], linewidth=1.0,
+                    label=class_label if model == MODEL_ORDER[0] else None,
+                )
+                bottoms += heights
+            # Tag each bar with its model directly beneath it: the edgecolor scheme
+            # alone is unreadable at a glance, so name the bar.
+            for i in indices:
+                ax.text(i + offsets[model], -0.18, MODEL_TAGS[model],
+                        ha="center", va="top", fontsize=8.5,
+                        color=MODEL_EDGECOLORS[model], weight="bold", clip_on=False)
 
-    ax.set_xticks(indices)
-    ax.set_xticklabels([disp for _, disp in prompt_order], fontsize=10)
-    ax.tick_params(axis="x", pad=14)  # drop tick labels below the per-bar tags
-    ax.set_ylabel(f"count (n={annotate_runs_per_cell} per cell)", fontsize=11)
-    ax.set_ylim(0, annotate_runs_per_cell + 0.4)
-    ax.set_title(title, pad=24, fontsize=13, weight="bold", loc="left")
-    # Subtitle: each bar is also tagged 4.7 / 4.8 / GPT beneath it.
-    ax.text(0.0, 1.02,
-            "Each prompt shows three bars — Claude 4.7, Claude 4.8, GPT "
-            "(tagged beneath each bar).",
-            transform=ax.transAxes, fontsize=10, color=MUTED)
+        ax.set_xticks(indices)
+        ax.set_xticklabels([disp for _, disp in prompt_order], fontsize=10)
+        ax.tick_params(axis="x", pad=14)  # drop tick labels below the per-bar tags
+        ax.set_ylabel(f"count (n={annotate_runs_per_cell} per cell)", fontsize=11)
+        ax.set_ylim(0, annotate_runs_per_cell + 0.4)
+        ax.set_title(title, pad=24, fontsize=13, weight="bold", loc="left")
+        # Subtitle: each bar is also tagged 4.7 / 4.8 / GPT beneath it.
+        ax.text(0.0, 1.02,
+                "Each prompt shows three bars — Claude 4.7, Claude 4.8, GPT "
+                "(tagged beneath each bar).",
+                transform=ax.transAxes, fontsize=10, color=MUTED)
 
-    ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1.0),
-              title=legend_title, fontsize=9.5, title_fontsize=10, frameon=False)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    fig.tight_layout()
+        ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1.0),
+                  title=legend_title, fontsize=9.5, title_fontsize=10, frameon=False)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        fig.tight_layout()
 
-    fig.savefig(out_path, dpi=SAVE_DPI, bbox_inches="tight")
+        fig.savefig(out_path, dpi=SAVE_DPI, bbox_inches="tight")
     plt.close(fig)
     return out_path
 
