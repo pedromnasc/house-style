@@ -8,16 +8,19 @@ Identity redaction and typography normalization for §6.1 / §6.6 / §6.7.
   - Frozen at pilot freeze; Phase 0 is pre-pilot.
 
 §5.5 is silent on typographic normalization. The Phase 0 pilot flagged — and
-the full run confirmed — a one-directional typographic split: Claude Opus 4.7/4.8
-never emit Unicode smart quotes (0 of 685 responses; U+2018 / U+2019 / U+201C /
-U+201D), while GPT-5.5 renders ~94% of the apostrophes and quotation marks it
-writes in the curly form. The split has nothing to do with prose style, so it
-lets a classifier cheat: on the broad prose set, skipping this normalization
-inflates cross-provider balanced accuracy from 0.70 to 0.87 while leaving the
-within-provider (Claude-vs-Claude) classifier unchanged. We therefore normalize quotes/apostrophes
-before stylometric feature extraction, matching §6.1's headline philosophy
-of suppressing identity-revealing artifacts. The unnormalized variant can be
-reported alongside as the "optimistic upper bound" (TODO Phase 1).
+the full run confirmed — a one-directional typographic split in prose: Claude
+Opus 4.7/4.8 never emit Unicode smart quotes in the local raw rows (0 of 685
+responses; U+2018 / U+2019 / U+201C / U+201D), while GPT-5.5 uses them heavily
+in prose (97.2% of quote/apostrophe characters in the 30 creative-writing
+responses are curly; code-heavy categories lower the all-row pooled character
+rate). The split has nothing to do with prose style, so it lets a classifier
+cheat: on the broad prose set, skipping this normalization inflates
+cross-provider balanced accuracy from 0.70 to 0.87 while leaving the
+within-provider (Claude-vs-Claude) classifier unchanged. We therefore normalize
+quotes/apostrophes before stylometric feature extraction, matching §6.1's
+headline philosophy of suppressing identity-revealing artifacts. The
+unnormalized variant can be reported alongside as the "optimistic upper bound"
+(TODO Phase 1).
 """
 from __future__ import annotations
 

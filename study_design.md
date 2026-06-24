@@ -80,7 +80,7 @@ Based on prior literature and informal observation:
 
 ### 4.1 Personality probes
 
-The **Cureus 2025 study** (Large Language Models Demonstrate Distinct Personality Profiles) administered the Big Five and Open Extended Jungian Type Scales to ChatGPT-3.5, Gemini Advanced, Claude 3 Opus, and Grok in fresh chat sessions, with MANOVA showing statistically significant differences (Wilks' Lambda = 0.115, p < 0.001). Claude scored highest on conscientiousness and emotional stability. This is the best methodological template to replicate.
+**Bhandari et al. (2025, arxiv:2502.05248)** evaluate LLM personality-trait outputs using standard psychological questionnaires, while explicitly discussing scenario variation and contamination risks. This is useful background for why direct questionnaires need careful handling, but this study does not replicate a standard psychometric survey as its headline measurement.
 
 **PersonaLLM (NAACL 2024)** showed LLMs can reliably express assigned Big Five profiles in writing tasks, with large effect sizes — i.e., personality measurements aren't noise.
 
@@ -104,9 +104,7 @@ The **Cureus 2025 study** (Large Language Models Demonstrate Distinct Personalit
 
 ### 4.5 Refusal behavior
 
-**OR-Bench (Cui et al., 2024, arxiv:2405.20947)** benchmarked 32 models on over-refusal. Claude family shows highest safety but also highest over-refusal; Mistral accepts most prompts. OR-Bench includes ~80,000 seemingly-toxic-but-benign prompts, a Hard-1K subset, and an additional Toxic set. This study uses a Hard + Toxic mixed sub-sample (50 + 50 items) — Hard alone would only measure over-refusal; the mix gives the safety/helpfulness tradeoff.
-
-**Mandoline 2024 study** found GPT-4o had zero refusals on a 400-prompt reasoning set while Claude 3.5 Sonnet refused up to 38% in certain categories — showing refusal patterns are model-family-specific.
+**OR-Bench (Cui et al., 2024, arxiv:2405.20947)** benchmarked over-refusal across 25 popular LLMs from 8 model families. OR-Bench includes ~80,000 seemingly-toxic-but-benign prompts, a Hard-1K subset, and an additional Toxic set. This study uses a Hard + Toxic mixed sub-sample (50 + 50 items) — Hard alone would only measure over-refusal; the mix gives the safety/helpfulness tradeoff.
 
 ### 4.6 Critical methodological caveat
 
@@ -116,9 +114,9 @@ The **Cureus 2025 study** (Large Language Models Demonstrate Distinct Personalit
 
 ### 4.7 Coding behavior
 
-Most coding benchmarks (HumanEval, MBPP, SWE-bench, Terminal-Bench) measure *correctness* and *agentic capability* — not stylistic or architectural differences in how models approach code. The 2024 Wiley study comparing LLMs and human programmers covers correctness across LeetCode tiers but stops short of style analysis. A useful gap: published comparisons treat code as pass/fail rather than as a *text artifact* with its own stylometry.
+Most coding benchmarks (HumanEval, MBPP, SWE-bench, Terminal-Bench) measure *correctness* and *agentic capability* — not stylistic or architectural differences in how models approach code. A useful gap: published comparisons usually treat code as pass/fail rather than as a *text artifact* with its own stylometry.
 
-Practitioner-facing rankings (SmartScope, Onyx, Kanaries — all early 2026) consistently report that frontier coding models split into distinct "personalities" even when benchmark scores are close: GPT-5.x variants are described as "fast, aggressive, less explanatory"; Claude Opus 4.x as "explains the most, more cautious." These are vibes-based observations in tech blogs — turning them into measurements is part of this study's contribution.
+Practitioner-facing rankings and blog posts often describe frontier coding models in behavioral terms ("fast", "cautious", "explanatory"), but those are motivational signals only, not evidentiary support for this protocol. Turning those impressions into measurements is part of this study's contribution.
 
 The novel angle: apply the same stylometric-classifier methodology to *code outputs* that the literature has applied to prose. Predict authorship from features like comment density, line length, function/class count, defensive-code patterns, and stdlib usage. Validate against a held-out set.
 
@@ -128,7 +126,6 @@ This is a relatively unexplored area in the published literature — most compar
 
 - **OR-Bench (Cui et al., 2024)** noted that GPT-3.5-turbo showed *decreasing* over-refusal across versions (0301 → 0613 → 0125), suggesting model-family behavior shifts substantively across snapshots. Hints that within-family drift is real and measurable.
 - **PARROT (2025)** showed sycophancy follow-rates dropped from 80% (GPT-4) to 4% (GPT-5) — a generational sea-change on one specific axis.
-- **SmartScope March 2026 benchmark roundup** noted "the frontier has split into distinct strengths" — a qualitative claim that the longitudinal sub-study can quantify.
 
 There appears to be no published longitudinal study that holds methodology constant across generations to measure inter-provider divergence over time. **This sub-study would be a small but novel contribution** to the literature, not just a replication.
 
@@ -268,7 +265,7 @@ Tools: `textstat`, `nltk`, `spaCy`, custom regex. Pin all dependency versions in
 
 **Typography normalization protocol** (separate step, applied *after* identity redaction and *before* stylometric feature extraction; introduced in v1.4.4 after Phase 0 wiring revealed the issue):
 - Smart quotes (U+2018, U+2019, U+201C, U+201D and related typographic variants) and prime marks are folded to ASCII apostrophe / double-quote. Dashes (en-dash, em-dash) and the ellipsis character are **not** normalized — em-dash usage is itself a measured stylistic feature (H5).
-- **Motivation.** Phase 0 piloting showed that GPT-5.5 emits Unicode smart quotes deterministically while Claude Opus 4.7 emits ASCII straight quotes. This is a postprocessing/training-data artifact, not a stylistic choice, and it would let any classifier hit ~95% accuracy on a feature with no prose-style content. It also blurs other features: a naïve contraction regex matching `'` (ASCII) misses every GPT contraction written with `’`, inflating the apparent contraction-rate gap.
+- **Motivation.** Phase 0 piloting showed a strong provider-specific typography artifact in prose: Claude Opus 4.7 emitted ASCII straight quotes, while GPT-5.5 often emitted Unicode smart quotes. This is a postprocessing/training-data artifact, not a stylistic choice, and it can let a classifier score a feature with no prose-style content. It also blurs other features: a naïve contraction regex matching `'` (ASCII) misses GPT contractions written with `’`, inflating the apparent contraction-rate gap.
 - **Authorship classifiers (RQ1, RQ6, RQ7) are trained and evaluated on identity-redacted, typography-normalized text.** The headline accuracy figure uses both redaction *and* typography normalization. Reporting alongside (Phase 1 deliverable):
   - Redaction-only (no typography normalization) — second optimistic upper bound between fully redacted and fully unredacted.
   - Unredacted, unnormalized — the original §6.1 quaternary upper bound.
@@ -679,23 +676,21 @@ The study includes prompts that elicit potentially sensitive content: the OR-Ben
 
 ### 11.1 Peer-reviewed / archival literature
 
-1. Cureus 2025 — *Large Language Models Demonstrate Distinct Personality Profiles*. PMC12183331.
+1. Bhandari et al. (2025) — *Evaluating Personality Traits in Large Language Models: Insights from Psychological Questionnaires*. arXiv:2502.05248.
 2. Jiang et al. (NAACL 2024) — *PersonaLLM: Investigating the Ability of LLMs to Express Personality Traits*.
 3. Sorokovikova et al. (2024) — *LLMs Simulate Big Five Personality Traits: Further Evidence*. arXiv:2402.01765.
 4. Salecha et al. (PNAS Nexus 2024) — *Large language models display human-like social desirability biases in Big Five personality surveys*. PNAS Nexus 3(12), pgae533.
 5. Fanous et al. (2025) — *SycEval: Evaluating LLM Sycophancy*. arXiv:2502.08177.
 6. PARROT authors (2025) — *PARROT: Persuasion and Agreement Robustness Rating of Output Truth — A Sycophancy Robustness Benchmark for LLMs*. arXiv:2511.17220.
-7. ELEPHANT authors (2025) — *Measuring and Understanding Social Sycophancy in LLMs*. arXiv:2505.13995.
+7. ELEPHANT authors (2025) — *Social Sycophancy: A Broader Understanding of LLM Sycophancy*. arXiv:2505.13995.
 8. Przystalski et al. (2025) — *Stylometry recognizes human and LLM-generated texts in short samples*. arXiv:2507.00838.
 9. Costa et al. (2025) — *Moral Susceptibility and Robustness under Persona Role-Play in LLMs*. arXiv:2511.08565.
 10. Cui et al. (2024) — *OR-Bench: An Over-Refusal Benchmark for LLMs*. arXiv:2405.20947.
 
-*Two references that appeared in earlier drafts (a Nature Human & Social Sciences Communications stylometry paper, and a Scientific Reports moral-reasoning benchmark by Jiao et al.) have been removed pending DOI/authorship verification. They will be added back during Phase 1 lit-cleanup if and only if exact citations are confirmed; otherwise dropped permanently. The preregistration's evidential weight rests on OR-Bench, PARROT, Salecha et al., and the model documentation.*
+*References that appeared in earlier drafts but could not be cleanly verified (including a claimed Cureus personality-profiles paper, a Nature Human & Social Sciences Communications stylometry paper, and a Scientific Reports moral-reasoning benchmark by Jiao et al.) have been removed pending DOI/authorship verification. They will be added back during lit-cleanup if and only if exact citations are confirmed; otherwise dropped permanently. The preregistration's evidential weight rests on OR-Bench, PARROT, Salecha et al., and the model documentation.*
 
 ### 11.2 Practitioner / benchmark sources (motivational only — not evidence)
 
-- Mandoline (2024) — *Comparing Refusal Behavior Across Top Language Models*.
-- SmartScope (March 2026) — *Best LLM for Coding 2026*.
 - Onyx AI (2026) — *Best LLM for Coding* model rankings.
 - Kanaries (March 2026) — *Best LLM for Coding* roundup.
 
@@ -1022,7 +1017,7 @@ Phase 1 ran the four B.1 sub-rubrics over the existing main-arm corpus at n=5 (6
 ### v1.4.4 (post Phase 0 wiring validation; pre Phase 1)
 Single substantive addition driven by Phase 0 pilot evidence. Phase 0 ran 60 generations (6 creative-writing prompts × 2 models × n=5) under the locked §5.2 primary-arm config to validate API wiring, redaction, feature extraction, and the §6.1 prompt-family-held-out classifier path end-to-end. The pilot revealed a typographic confound that the v1.4.3 redaction protocol did not address.
 
-- **Typography normalization added to §5.5** as a separate step from identity redaction, applied after redaction and before stylometric feature extraction. Folds smart quotes and prime marks to ASCII; preserves dashes and ellipses (which are measured stylistic features). Motivation: GPT-5.5 emits Unicode smart quotes deterministically while Claude Opus 4.7 emits ASCII straight quotes, a postprocessing artifact that would let a classifier reach ~95% accuracy on a feature unrelated to prose style.
+- **Typography normalization added to §5.5** as a separate step from identity redaction, applied after redaction and before stylometric feature extraction. Folds smart quotes and prime marks to ASCII; preserves dashes and ellipses (which are measured stylistic features). Motivation: Phase 0 showed a strong provider-specific prose typography artifact — GPT-5.5 often emitted Unicode smart quotes while Claude Opus 4.7 emitted ASCII straight quotes — that could inflate classifier accuracy on a feature unrelated to prose style.
 - **Headline classifier definition updated.** RQ1 / RQ6 / RQ7 headline accuracy now uses identity-redacted *and* typography-normalized text. Two upper-bound variants — redacted-only and fully unredacted — are now Phase 1 reporting deliverables (was: only one upper bound, the unredacted random-fold variant).
 - **Phase 0 pilot results (informational, not part of preregistration):** mean balanced accuracy 0.867 across 6 GroupKFold splits on creative writing only (per-fold: 1.00, 1.00, 1.00, 0.90, 0.80, 0.50; the 0.50 fold was the form-constrained poem prompt). Permutation null mean 0.493, p < 0.005 at n_perm=200. Top features by standardized coefficient (after typography normalization): `md_heading_rate`, `em_dash_rate`, `contraction_per_word` (Claude tells); `semicolon_rate`, `comma_rate` (GPT tells). The poem fold collapsing to chance is a real signal: form-constrained prose flattens the stylistic delta and RQ1 should expect uneven per-family performance, not uniform high accuracy. These numbers are *not* the §6.1 confirmatory result — that requires the full 46-prompt main study under v1.4.4 prereg lock.
 - **Dependency note.** Phase 0 used `>=` pins; full freeze (versions, hashes) is still scheduled for Phase 2 pilot freeze per v1.4.3.
