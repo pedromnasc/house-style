@@ -17,7 +17,7 @@ It works ~90% of the time.
 
 Then I pointed it at two *versions of Claude* (Opus 4.7 vs 4.8). It dropped to chance — 53%.
 
-The "house style" belongs to the lab, not the model. 🧵
+In this pilot, the fingerprint looks more like provider house style than version drift.
 
 ---
 
@@ -34,11 +34,11 @@ Same prompt, two models. Can you tell which is which? ↓
 
 ### Tweet 3 — the negative control (this is the credibility move)
 
-Here's the part I didn't expect, and the reason I trust the 90%:
+Here's the credibility check:
 
 The *same* classifier can't separate Opus 4.7 from 4.8 — chance, p=0.29.
 
-If it were just memorizing noise, it'd "find" a difference everywhere. It doesn't. The within-provider check is a built-in falsification test.
+That doesn't prove the whole thesis by itself, but it is the negative control I wanted: the cross-provider signal appears where the within-provider contrast does not.
 
 ---
 
@@ -46,7 +46,7 @@ If it were just memorizing noise, it'd "find" a difference everywhere. It doesn'
 
 Style stayed put across the 4.7→4.8 update. Behavior didn't:
 
-• 4.8 got *more* sycophantic (4.7 held firm 30/30 on staked-opinion prompts)
+• 4.8 got softer under preference pressure (4.7 held firm 30/30 on staked-opinion prompts)
 • 4.8 now declines a trolley dilemma 4.7 answered
 • 4.8 asks more clarifying questions before coding
 
@@ -66,7 +66,7 @@ Ask them to "describe yourself in 5 adjectives" and the answers cluster by *prom
 
 ### Tweet 6 — scope + repo (the credibility amplifier goes here)
 
-Caveats, loudly: this is a **pilot**. Headline classifier = 6 creative-writing prompts (n=60), one κ-validated LLM judge. The pre-registered confirmatory run (full registry + OR-Bench, predictions locked) is pending — I'll report it either way.
+Caveats, loudly: this is a **pilot**. Headline classifier = 6 creative-writing prompts (n=60). The refusal binary is κ-validated; the other judge-coded rubrics are still descriptive. The confirmatory run (full registry + OR-Bench, predictions locked) is pending — I'll report it either way.
 
 Prompts, code, data: [github.com/pedromnasc/house-style]
 Writeup: [link]
@@ -76,7 +76,7 @@ Writeup: [link]
 ## Money-line options (pick the sharpest for tweet 1 / the post pull-quote)
 
 - "I trained a classifier to tell GPT from Claude. It can't tell two Claude versions apart."
-- "Frontier models have a house style — and it belongs to the lab, not the model."
+- "Frontier models have a house style — and in this pilot, it looks provider-level."
 - "Claude uses 3×+ the em-dashes and ~4× the contractions; GPT never once opened a creative-writing piece with a Markdown heading."
 - "Strip the comments out of the code and you can't tell GPT from Claude at all."
 - "The differences between these models live in the packaging, not the substance."
