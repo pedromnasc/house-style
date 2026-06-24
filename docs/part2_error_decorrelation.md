@@ -11,7 +11,7 @@ both models 100% correct, even under pressure). It cannot speak to the question 
 "plurality → reliability" argument actually needs:
 
 > On objective tasks, do GPT-5.5 and Claude fail on the **same** items and in the **same
-> ways** (correlated → shared blind spots; the Kleinberg–Raghavan / Bommasani monoculture
+> ways** (correlated → shared blind spots; the [Kleinberg–Raghavan](https://arxiv.org/abs/2101.05853) / [Bommasani et al.](https://arxiv.org/abs/2211.13972) monoculture
 > regime) or on **different** ones (decorrelated → a real portfolio / routing payoff)?
 
 The external literature predicts correlation: ["Correlated Errors in LLMs"
