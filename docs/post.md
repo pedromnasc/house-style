@@ -53,7 +53,11 @@ The only way to answer that is a **within-provider control**: compare two snapsh
 
 ## What I did
 
-**Three models, matched inputs for each reported contrast.** Every reported cross-model cell uses the same prompts under the same conditions: no system prompt, n=5 generations per (prompt, model) cell, and **each model's own out-of-the-box configuration**: no sampling overrides, provider-default reasoning effort. For both Claude versions this means sending only `model`, `max_tokens`, and `messages`: Opus 4.7 and 4.8 both reject non-default `temperature`/`top_p`/`top_k` with a 400, so the primary arm (the default data-collection condition) omits them entirely. Opus 4.8 [defaults to high reasoning effort](https://platform.claude.com/docs/en/about-claude/models/whats-new-claude-4-8); I leave that at its default and disclose it rather than forcing a match, because "what the model does out of the box" is the whole point. For GPT, `reasoning.effort` and `text.verbosity` are similarly left at documented defaults.
+**Three models, matched inputs for each reported contrast.** Every reported cross-model cell uses the same prompts under the same conditions: no system prompt, n=5 generations per (prompt, model) cell, and **each model's own out-of-the-box configuration** (no sampling overrides, provider-default reasoning effort). I disclose each model's defaults rather than forcing them to match, because "what the model does out of the box" is the whole point:
+
+- **Claude (Opus 4.7 and 4.8):** only `model`, `max_tokens`, and `messages` are sent. Both reject non-default `temperature`/`top_p`/`top_k` with a 400, so the primary arm (the default data-collection condition) omits them entirely.
+- **Opus 4.8** additionally [defaults to high reasoning effort](https://platform.claude.com/docs/en/about-claude/models/whats-new-claude-4-8); I leave that at its default.
+- **GPT:** `reasoning.effort` and `text.verbosity` are left at documented defaults.
 
 **Why two Anthropic models.** Opus 4.8 is Anthropic's [Opus 4.7 successor](https://www.anthropic.com/news/claude-opus-4-8) released May 28, 2026, with better benchmarks, better agentic collaboration, and notably "more likely to flag uncertainties about its work." Running both versions lets me ask the study's central question directly: is the GPT-vs-Claude gap a provider signature, or would *any* two snapshots look this different? Opus 4.7 stays in as the drift baseline that answers it.
 
