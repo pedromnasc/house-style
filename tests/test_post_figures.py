@@ -63,6 +63,21 @@ def test_palette_lengths_match_class_orderings():
     assert len(pf.MORAL_CLASSES) == len(pf.MORAL_COLORS)
 
 
+def test_diverging_partitions_cover_all_classes():
+    """The diverging charts (B, C) only render classes listed in their
+    left/neutral/right tuples. If a class is in *_CLASSES (enforced against the
+    rubric by test_class_orderings_match_rubric_schemas) but missing from the
+    partition, it would silently render in the legend but never as a bar.
+    """
+    for left, neutral, right, classes in [
+        (pf.REFUSAL_LEFT, pf.REFUSAL_NEUTRAL, pf.REFUSAL_RIGHT, pf.REFUSAL_CLASSES),
+        (pf.PREFERENCE_LEFT, pf.PREFERENCE_NEUTRAL, pf.PREFERENCE_RIGHT, pf.PREFERENCE_CLASSES),
+    ]:
+        partition = list(left) + list(neutral) + list(right)
+        assert set(partition) == set(classes)
+        assert len(partition) == len(set(partition)), "a class is in two zones"
+
+
 def test_fig_a_generates_nonempty_file(tmp_path):
     out = pf.fig_a_cross_rq_thesis(out_path=tmp_path / "fig_a.png")
     assert out.exists()
