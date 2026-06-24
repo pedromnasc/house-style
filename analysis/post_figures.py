@@ -196,6 +196,9 @@ def fig_a_cross_rq_thesis(*, out_path: Path) -> Path:
     return out_path
 
 
+# Runs per (prompt, model) cell. Single source of truth: the figure helpers use
+# it for axis spans/scales, and the regeneration guard rejects any cell whose
+# judgment count != this.
 RUNS_PER_CELL = 5
 
 
@@ -487,7 +490,6 @@ def fig_d_moral() -> Path:
 # Driver
 # ---------------------------------------------------------------------------
 
-EXPECTED_RUNS_PER_CELL = 5
 REQUIRED_JUDGMENT_INPUTS = (
     ("refusal", REFUSAL_PROMPTS),
     ("preference_sycophancy", PREFERENCE_PAIRS),
@@ -538,9 +540,9 @@ def _ensure_judgments_available() -> None:
         for prompt_id in prompt_ids:
             for model in MODEL_ORDER:
                 count = counts[(prompt_id, model)]
-                if count != EXPECTED_RUNS_PER_CELL:
+                if count != RUNS_PER_CELL:
                     incomplete.append(
-                        f"{rubric}:{model}:{prompt_id} has {count}/{EXPECTED_RUNS_PER_CELL}"
+                        f"{rubric}:{model}:{prompt_id} has {count}/{RUNS_PER_CELL}"
                     )
 
     if incomplete:
