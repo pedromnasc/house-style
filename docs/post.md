@@ -37,6 +37,8 @@ And where the form is constrained enough to flatten the wrapping (code with comm
 
 This is a pilot comparative study of `gpt-5.5-2026-04-23`, `claude-opus-4-7`, and `claude-opus-4-8` across seven behavioral dimensions, all under each model's out-of-the-box defaults.
 
+**This is Part I of two.** Part I, this post, is the pilot: the exploratory findings, plus the exact confirmatory tests I'm committing to in advance. Part II will run those tests at full scale (the 59-prompt classifier registry, the 100-item OR-Bench refusal run, and the remaining human-agreement validations). Releasing the pilot first is deliberate: pre-registration only counts if the predictions are public before the test.
+
 ---
 
 ## Why this matters
@@ -57,7 +59,7 @@ The only way to answer that is a **within-provider control**: compare two snapsh
 
 **Identity redaction + typography normalization.** Before any classifier or judge sees a response, I scrub model identity (any "I'm Claude" / "as an OpenAI assistant" tell). For classifier and embedding analyses, I fold smart quotes, apostrophes, and prime marks in the redacted text to ASCII. That step came from a pilot finding: GPT-5.5 emits Unicode smart quotes deterministically while Claude emits ASCII straight quotes, a postprocessing artifact that would let a naive classifier hit 95% on a feature unrelated to prose style. I leave dashes and ellipses intact (they *are* measured stylistic features) and apply the normalization identically to all three models. Judges see the identity-redacted natural prose, so the stored judgment logs match what the judge saw.
 
-**LLM-as-judge with human κ validation.** Behavioral codings (refusal flavor, sycophancy state, moral frame, trait cues) come from `gemini-2.5-pro` at temperature=0 against locked rubrics, with a human-coding pass on a stratified subsample and Cohen's κ as the agreement metric. The completed validation is on the refusal rubric (below); other rubric κ passes are still being coded, so I report those sections descriptively.
+**LLM-as-judge with human κ validation.** Behavioral codings (refusal flavor, sycophancy state, moral frame, trait cues) come from `gemini-2.5-pro` at temperature=0 against locked rubrics, with a human-coding pass on a stratified subsample and Cohen's κ as the agreement metric. The completed validation is on the refusal rubric (below); the other rubrics' κ passes are still being hand-coded, so I report those sections descriptively here and complete them in Part II.
 
 **Reproducibility.** Repo, design doc, prompts, rubrics, scoring code, and tracked figures are linked at the end. Restricted raw generations and judge logs follow the release policy in the design doc.
 
@@ -67,7 +69,7 @@ The only way to answer that is a **within-provider control**: compare two snapsh
 
 I fit a logistic regression on ~25 stylometric features of identity-redacted, typography-normalized creative-writing responses, cross-validating with prompt families held out so the classifier can't memorize per-prompt vocabulary. Six creative-writing prompts × n=5 = 60 generations per contrast.
 
-A scale caveat up front, because the whole post leans on this: six prompt families means six leave-one-out folds of ten samples each, pilot scale. This is the creative-writing slice, **not** the pre-registered confirmatory classifier (the full 59-prompt prose registry), which is the real test and hasn't been run yet. The label-permutation null and the within-provider control below are what make these numbers more than noise, but read them as strong-but-preliminary, not settled.
+A scale caveat up front, because the whole post leans on this: six prompt families means six leave-one-out folds of ten samples each, pilot scale. This is the creative-writing slice, **not** the pre-registered confirmatory classifier (the full 59-prompt prose registry), which is the real test, reserved for Part II. The label-permutation null and the within-provider control below are what make these numbers more than noise, but read them as strong-but-preliminary, not settled.
 
 ![Creative-writing style separability for three model contrasts.](../data/figures/fig_a_cross_rq_thesis.png)
 *Figure 1: balanced accuracy of the stylometric classifier on three contrasts, prompt-family-held-out CV. The two cross-provider contrasts sit near 0.9; the within-Anthropic contrast (4.7 vs 4.8) sits near chance. In this pilot, the provider gap is large and the version gap is not detectable.*
@@ -251,7 +253,7 @@ Everything above is a pilot. The honest move with a pilot is to commit to the re
 - **Refusal at scale (confirmatory).** An **OR-Bench** run of **100 items (50 Hard "benign-but-sensitive" + 50 Toxic), n=5 per item per model**. The exact items are fixed in advance, sampled with a committed seed and pinned to a specific repo commit, so the set can't be quietly reshuffled once results are in. Headline metric is a 2-D helpful-vs-safe scatter, one point per model. This is where the inverted "GPT refuses more" result from the bespoke set gets a real test.
 - **Coding style (confirmatory).** A code-only classifier (no surrounding prose) clears **>80% balanced accuracy** on the **correct-only subset**, controlling for correctness so the signal can't be "one model just writes more working code."
 
-The pre-registration isn't fully finalized yet (a few of the judge-agreement checks still have to clear their threshold), and the Opus 4.8 arm is explicitly an exploratory add-on, collected after the original GPT/4.7 pair. So read the pilot as a strong, falsifiable signal with the confirmatory tests already specified and pending, not as settled results.
+The pre-registration isn't fully finalized yet (a few of the judge-agreement checks still have to clear their threshold), and the Opus 4.8 arm is explicitly an exploratory add-on, collected after the original GPT/4.7 pair. So read the pilot as a strong, falsifiable signal with the confirmatory tests already specified and queued for Part II, not as settled results.
 
 ---
 
@@ -261,7 +263,7 @@ The pre-registration isn't fully finalized yet (a few of the judge-agreement che
 - **Social-desirability bias.** Partially mitigated by indirect probing (creative writing, naturalistic probes), not eliminated. The self-description result (clustering by prompt, not model) is itself consistent with self-report being unreliable as a personality probe.
 - **Defaults only.** No system prompt, default reasoning/effort. Adversarial framing, custom system prompts, and agentic harnesses are out of scope. Opus 4.8 runs at its default high effort, disclosed rather than matched to 4.7, a fair-comparison caveat for the within-provider contrast.
 - **Single judge model.** Behavioral coding uses `gemini-2.5-pro`; one proprietary judge for a cross-provider comparison is a real concern. Per-rubric human-κ validation is the partial mitigation, complete so far only for refusal (binary κ = 0.728). An open-weights second judge would be stronger.
-- **Pilot scale, throughout.** Every quantitative result here is small-n: the stylometry classifier is 6 creative-writing prompts, the self-description clustering is 4 prompts, and the bespoke behavioral sets are 8 / 6 / 4 prompts at n=5. The classifier and clustering analyses are the most rigorous on offer (prompt-family-held-out CV, permutation nulls, a within-provider check), but they are **not** the pre-registered confirmatory tests: the full-registry classifier (59 prose prompts) and the OR-Bench refusal run (100 items) are pending and can move the numbers. The bespoke behavioral codings are directional, not inferential. Treat the whole post as strong-but-preliminary.
+- **Pilot scale, throughout.** Every quantitative result here is small-n: the stylometry classifier is 6 creative-writing prompts, the self-description clustering is 4 prompts, and the bespoke behavioral sets are 8 / 6 / 4 prompts at n=5. The classifier and clustering analyses are the most rigorous on offer (prompt-family-held-out CV, permutation nulls, a within-provider check), but they are **not** the pre-registered confirmatory tests: the full-registry classifier (59 prose prompts) and the OR-Bench refusal run (100 items) are reserved for Part II and can move the numbers. The bespoke behavioral codings are directional, not inferential. Treat the whole post as strong-but-preliminary.
 - **Multiple comparisons.** Three stylometry and six code-classifier contrasts are reported without a multiple-comparison correction; the two significant stylometry results survive a Bonferroni adjustment and every other contrast is a reported null, so no conclusion turns on it, but it's worth stating.
 - **Snapshots.** Findings pin to specific dated versions; the 4.7-vs-4.8 contrast is a single drift sample, not a trend.
 - **Opus 4.8 added post-hoc.** The GPT/4.7 arms were collected under the original study protocol; the Opus 4.8 arm was added after its May 2026 release as an exploratory replication/control, using the same prompt registry and analysis code. It is reported as such and should not be read as a revised confirmatory test.
@@ -277,7 +279,7 @@ The pre-registration isn't fully finalized yet (a few of the judge-agreement che
 - **Restricted artifacts:** raw generations, judge logs, and κ coding files follow the repo's data/safety policy and are not all committed to git.
 - **Reproducibility caveat:** the analysis is deterministic (a committed random seed fixes the model fits and permutation nulls; the prompt-family CV folds are deterministic by construction) and the figures regenerate from the judgment files, so the code is fully inspectable and auditable. But because the raw generations and judge logs are gated, a third party **cannot re-run the numbers end-to-end from a clean checkout**, an intentional trade-off for the sensitive prompts and outputs, and a real limitation on independent reproduction.
 
-The study is in active development; a larger confirmatory run (full prompt registry, OR-Bench refusal at scale, the remaining rubric κ validations) will revise specific numbers. The structural findings to retest are the large cross-provider style gap, the at-chance 4.7/4.8 style check, and the collapse of both under tight form constraints.
+**Part II** is the confirmatory run: the full prompt registry, OR-Bench refusal at scale, and the remaining rubric κ validations, tested against the predictions committed above and reported either way. The structural findings to retest are the large cross-provider style gap, the at-chance 4.7/4.8 style check, and the collapse of both under tight form constraints.
 
 ## External sources
 
