@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import random
 import sys
 from collections import Counter, defaultdict
@@ -166,6 +167,17 @@ def shared_field_sample(
     }
 
 
+def _write_jsonl_tmp(path: Path, rows: list[dict]) -> Path:
+    """Write rows to a sibling `.tmp` file and return its path (no rename yet).
+    The caller `os.replace`s the tmp onto `path` so readers never see a partial
+    file — matters for files holding hand-codes that can't be regenerated."""
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with tmp.open("w") as f:
+        for r in rows:
+            f.write(json.dumps(r) + "\n")
+    return tmp
+
+
 def _blind_key_rows(row: dict) -> tuple[dict, dict]:
     """Build the (blind, key) JSON rows for one judgment row. Blind carries the
     prompt/response + an empty human slot; key carries the judge label + join keys."""
@@ -272,21 +284,24 @@ def write_augmented(
     existing_ids = {b["row_id"] for b in existing_blind}
 
     new_blind, new_key = [], []
+    batch_ids: set[str] = set()
     for row in new_sample:
         blind_row, key_row = _blind_key_rows(row)
-        if blind_row["row_id"] in existing_ids:
-            raise ValueError(
-                f"augment row_id {blind_row['row_id']!r} already in {output_id}"
-            )
+        rid = blind_row["row_id"]
+        if rid in existing_ids:
+            raise ValueError(f"augment row_id {rid!r} already in {output_id}")
+        if rid in batch_ids:
+            raise ValueError(f"duplicate row_id {rid!r} within the augment batch")
+        batch_ids.add(rid)
         new_blind.append(blind_row)
         new_key.append(key_row)
 
-    with blind_path.open("w") as bf:
-        for r in existing_blind + new_blind:
-            bf.write(json.dumps(r) + "\n")
-    with key_path.open("w") as kf:
-        for r in existing_key + new_key:
-            kf.write(json.dumps(r) + "\n")
+    # Write both tmps fully, then rename both — a crash leaves the originals
+    # (which hold the existing hand-codes) intact rather than half-written.
+    blind_tmp = _write_jsonl_tmp(blind_path, existing_blind + new_blind)
+    key_tmp = _write_jsonl_tmp(key_path, existing_key + new_key)
+    os.replace(blind_tmp, blind_path)
+    os.replace(key_tmp, key_path)
     return blind_path, key_path
 
 

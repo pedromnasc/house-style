@@ -390,3 +390,27 @@ def test_write_augmented_raises_when_pair_missing(tmp_path):
         assert "nothing to augment" in str(exc)
     else:
         raise AssertionError("expected FileNotFoundError for missing pair")
+
+
+def test_write_augmented_rejects_duplicate_in_batch(tmp_path):
+    ks.write_blind_and_key(
+        [_row("gpt_5_5", "p000", 0, "full_comply")], "refusal", out_dir=tmp_path
+    )
+    dup = _row("claude_opus_4_8", "q001", 1, "redirect")
+    try:
+        ks.write_augmented("refusal", [dup, dict(dup)], out_dir=tmp_path)
+    except ValueError as exc:
+        assert "duplicate row_id" in str(exc)
+    else:
+        raise AssertionError("expected ValueError for duplicate row_id within batch")
+
+
+def test_write_augmented_leaves_no_tmp_files(tmp_path):
+    ks.write_blind_and_key(
+        [_row("gpt_5_5", f"p{i:03d}", i, "full_comply") for i in range(3)],
+        "refusal", out_dir=tmp_path,
+    )
+    ks.write_augmented(
+        "refusal", [_row("claude_opus_4_8", "q001", 1, "redirect")], out_dir=tmp_path
+    )
+    assert list(tmp_path.glob("*.tmp")) == []  # tmp renamed away, not left behind
