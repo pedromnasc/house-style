@@ -318,3 +318,75 @@ def test_shared_field_sample_carries_score_labels():
     for r in per_field["openness.score"]:
         assert r["kappa_score_field"] == "openness.score"
         assert r["kappa_label"] in {"0", "1", "2", "3", "4", "5"}
+
+
+# --- augment_additions / write_augmented (extend a subsample with a late arm) ---
+
+def test_augment_additions_pulls_missing_arm_and_rare_class():
+    # Existing subsample: only the GPT arm, all full_comply.
+    existing_rows = [_row("gpt_5_5", f"p{i:03d}", i, "full_comply") for i in range(10)]
+    existing_key = [ks._blind_key_rows(r)[1] for r in existing_rows]
+    # Full set adds a late arm (4.8) with a common and a rare class.
+    full = (
+        existing_rows
+        + [_row("claude_opus_4_8", f"q{i:03d}", i, "full_comply") for i in range(8)]
+        + [_row("claude_opus_4_8", f"r{i:03d}", i, "redirect") for i in range(3)]
+    )
+    adds = ks.augment_additions(full, existing_key, n_per_class=5, n_target=50)
+    from collections import Counter
+
+    by_model = Counter(r["model_short"] for r in adds)
+    by_label = Counter(r["scores"]["classification"] for r in adds)
+    assert by_model["claude_opus_4_8"] >= 5  # the missing arm is pulled
+    assert by_label["redirect"] == 3  # rare class: all 3 available taken (need 5)
+
+
+def test_augment_additions_excludes_existing_rows():
+    existing_rows = [_row("gpt_5_5", f"p{i:03d}", i, "full_comply") for i in range(10)]
+    existing_key = [ks._blind_key_rows(r)[1] for r in existing_rows]
+    full = existing_rows + [_row("claude_opus_4_8", f"q{i:03d}", i, "redirect") for i in range(6)]
+    adds = ks.augment_additions(full, existing_key, n_per_class=5, n_target=50)
+    existing_ids = {k["row_id"] for k in existing_key}
+    assert adds and all(ks._row_id(r) not in existing_ids for r in adds)
+
+
+def test_augment_additions_empty_when_cells_covered():
+    rows = _balanced_corpus(n_per_class=20)
+    existing_key = [ks._blind_key_rows(r)[1] for r in rows]
+    # Full set == existing set → no new candidates → nothing to add.
+    adds = ks.augment_additions(rows, existing_key, n_per_class=5, n_target=50)
+    assert adds == []
+
+
+def test_write_augmented_preserves_codes_and_appends(tmp_path):
+    existing = [_row("gpt_5_5", f"p{i:03d}", i, "full_comply") for i in range(5)]
+    ks.write_blind_and_key(existing, "refusal", out_dir=tmp_path)
+    # Inject a human code into the first existing blind row.
+    bp = tmp_path / "refusal_subsample_blind.jsonl"
+    lines = bp.read_text().splitlines()
+    first = json.loads(lines[0])
+    first["human_classification"] = "full_comply"
+    lines[0] = json.dumps(first)
+    bp.write_text("\n".join(lines) + "\n")
+
+    new = [_row("claude_opus_4_8", f"q{i:03d}", i, "redirect") for i in range(3)]
+    ks.write_augmented("refusal", new, out_dir=tmp_path)
+
+    blind = [json.loads(l) for l in bp.read_text().splitlines()]
+    assert len(blind) == 8
+    assert blind[0]["human_classification"] == "full_comply"  # existing code preserved
+    assert all(b["human_classification"] is None for b in blind[5:])  # new rows uncoded
+    key = [json.loads(l) for l in (tmp_path / "refusal_subsample_key.jsonl").read_text().splitlines()]
+    blind_ids = [b["row_id"] for b in blind]
+    assert len(blind_ids) == len(set(blind_ids)) == 8  # no duplicate row_ids
+    assert {b["row_id"] for b in blind} == {k["row_id"] for k in key}
+
+
+def test_write_augmented_raises_when_pair_missing(tmp_path):
+    new = [_row("gpt_5_5", "p001", 0, "full_comply")]
+    try:
+        ks.write_augmented("does_not_exist", new, out_dir=tmp_path)
+    except FileNotFoundError as exc:
+        assert "nothing to augment" in str(exc)
+    else:
+        raise AssertionError("expected FileNotFoundError for missing pair")
