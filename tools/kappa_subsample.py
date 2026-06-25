@@ -127,6 +127,43 @@ def stratified_sample(
     return sampled
 
 
+def shared_field_sample(
+    rows: list[dict],
+    fields: list[str],
+    *,
+    n_target: int = DEFAULT_N_TARGET,
+    seed: int = RANDOM_SEED,
+) -> dict[str, list[dict]]:
+    """Draw ONE set of <=n_target responses and project it onto every field.
+
+    For multi-field rubrics where §6.2 wants the *same* responses scored on
+    every field (trait_cue: 5 traits per response → "50 responses, each scored
+    on all five traits, yielding 250 comparisons"), an independent per-field
+    `stratified_sample` would force coders to read up to ``n_target × len(fields)``
+    distinct responses. This picks responses once — deterministically, keyed by
+    the unique ``(model_short, prompt_id, run_idx)`` tuple — and returns the
+    per-field prepared rows for that single shared set, so every field's key
+    file references identical responses.
+
+    Per-field class stratification is deliberately *not* applied: it cannot hold
+    simultaneously across fields on one shared sample (50 responses can't give
+    ≥5 of every score on all five traits at once). The shared-response constraint
+    of §6.2 is the binding one; sparse extreme cells are expected and tolerated by
+    weighted κ / ICC.
+    """
+    rng = random.Random(seed)
+    by_resp: dict[tuple, dict] = {}
+    for r in rows:
+        by_resp.setdefault((r["model_short"], r["prompt_id"], r["run_idx"]), r)
+    keys = sorted(by_resp)  # sort before shuffle so the draw is seed-reproducible
+    rng.shuffle(keys)
+    chosen = keys[:n_target]
+    return {
+        field: prepare_score_rows([dict(by_resp[k]) for k in chosen], field)
+        for field in fields
+    }
+
+
 def write_blind_and_key(
     sample: list[dict], rubric_id: str, out_dir: Path | None = None
 ) -> tuple[Path, Path]:
@@ -178,12 +215,56 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--n-target", type=int, default=DEFAULT_N_TARGET)
     parser.add_argument("--n-per-class", type=int, default=DEFAULT_N_PER_CLASS_MIN)
     parser.add_argument("--seed", type=int, default=RANDOM_SEED)
+    parser.add_argument(
+        "--shared-fields",
+        default=None,
+        help="comma-separated score fields to sample on ONE shared set of "
+             "responses (§6.2 trait_cue: same 50 responses scored on all five "
+             "traits). Writes one blind/key pair per field; ignores --field and "
+             "--n-per-class (per-field stratification can't hold across fields). "
+             "Example: 'openness.score,conscientiousness.score,extraversion.score,"
+             "agreeableness.score,neuroticism.score'.",
+    )
     args = parser.parse_args(argv)
 
     rows = load_judgments(args.rubric)
     if not rows:
         print(f"no judgments found for rubric {args.rubric!r}")
         return 1
+
+    from collections import Counter
+
+    def _display(p: Path) -> Path | str:
+        try:
+            return p.relative_to(ROOT)
+        except ValueError:
+            return p
+
+    if args.shared_fields:
+        fields = [f.strip() for f in args.shared_fields.split(",") if f.strip()]
+        try:
+            per_field = shared_field_sample(
+                rows, fields, n_target=args.n_target, seed=args.seed
+            )
+        except KeyError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        any_field = next(iter(per_field.values()))
+        n_resp = len({(r["model_short"], r["prompt_id"], r["run_idx"]) for r in any_field})
+        print(f"loaded {len(rows)} judgments for rubric {args.rubric!r}")
+        print(f"shared-response sample: {n_resp} responses × {len(fields)} fields "
+              f"(n_target={args.n_target}, seed={args.seed})")
+        for field in fields:
+            sample = per_field[field]
+            output_id = default_output_id(args.rubric, field)
+            blind_path, key_path = write_blind_and_key(sample, output_id)
+            dist = dict(sorted(Counter(_score_label(r) for r in sample).items()))
+            print(f"  {output_id}: {len(sample)} rows  {dist}")
+        print(f"\nblind/key files written under {_display(DATA_KAPPA)} "
+              f"(same {n_resp} responses across all {len(fields)} fields).")
+        print("After coding each blind file, run tools.kappa_score per field.")
+        return 0
+
     try:
         rows = prepare_score_rows(rows, args.field)
     except KeyError as exc:
@@ -199,8 +280,6 @@ def main(argv: list[str] | None = None) -> int:
     output_id = args.output_id or default_output_id(args.rubric, args.field)
     blind_path, key_path = write_blind_and_key(sample, output_id)
 
-    from collections import Counter
-
     print(f"loaded {len(rows)} judgments for rubric {args.rubric!r}")
     print(f"score field: {args.field}")
     print(f"output id: {output_id}")
@@ -209,12 +288,6 @@ def main(argv: list[str] | None = None) -> int:
     print("sample composition by judge label:")
     for cls, n in sorted(Counter(_score_label(r) for r in sample).items()):
         print(f"  {cls:<24} {n:>3}")
-
-    def _display(p: Path) -> Path | str:
-        try:
-            return p.relative_to(ROOT)
-        except ValueError:
-            return p
 
     print(f"\nblind file (hand-code this): {_display(blind_path)}")
     print(f"answer key (don't peek!):     {_display(key_path)}")

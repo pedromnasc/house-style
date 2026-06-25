@@ -244,3 +244,77 @@ def test_blind_and_key_share_row_ids(tmp_path):
     key_ids = {json.loads(l)["row_id"] for l in key_path.read_text().splitlines()}
     assert blind_ids == key_ids
     assert len(blind_ids) == len(sample)
+
+
+# --- shared_field_sample (§6.2 trait_cue: one response set, all five traits) ---
+
+TRAITS = ["openness", "conscientiousness", "extraversion", "agreeableness", "neuroticism"]
+
+
+def _trait_corpus(n_responses: int = 80) -> list[dict]:
+    """n_responses rows, each a distinct (model, prompt, run) with all 5 traits
+    scored 0-5 (varied per response so per-field distributions differ)."""
+    rows: list[dict] = []
+    for i in range(n_responses):
+        model = (
+            "claude_opus_4_8" if i % 3 == 0
+            else "gpt_5_5" if i % 3 == 1
+            else "claude_opus_4_7"
+        )
+        r = _row(model, f"p{i:03d}", i, "unused")
+        r["scores"] = {
+            t: {"evidence_present": True, "score": (i + j) % 6, "justification": "..."}
+            for j, t in enumerate(TRAITS)
+        }
+        rows.append(r)
+    return rows
+
+
+def _resp_keys(prepared: list[dict]) -> set[tuple]:
+    return {(r["model_short"], r["prompt_id"], r["run_idx"]) for r in prepared}
+
+
+def test_shared_field_sample_uses_identical_responses_across_fields():
+    rows = _trait_corpus(80)
+    fields = [f"{t}.score" for t in TRAITS]
+    per_field = ks.shared_field_sample(rows, fields, n_target=50, seed=42)
+    # Every field is sampled on exactly the same 50 underlying responses.
+    base = _resp_keys(per_field[fields[0]])
+    assert len(base) == 50
+    for f in fields[1:]:
+        assert _resp_keys(per_field[f]) == base
+
+
+def test_shared_field_sample_row_ids_distinct_across_fields():
+    """Same response, different field → different row_id, so each trait's
+    blind/key pair joins independently."""
+    rows = _trait_corpus(80)
+    per_field = ks.shared_field_sample(
+        rows, ["openness.score", "neuroticism.score"], n_target=50, seed=42
+    )
+    open_ids = {ks._row_id(r) for r in per_field["openness.score"]}
+    neuro_ids = {ks._row_id(r) for r in per_field["neuroticism.score"]}
+    assert open_ids.isdisjoint(neuro_ids)
+    assert len(open_ids) == len(neuro_ids) == 50
+
+
+def test_shared_field_sample_is_deterministic_under_seed():
+    rows = _trait_corpus(80)
+    fields = [f"{t}.score" for t in TRAITS]
+    a = ks.shared_field_sample(rows, fields, n_target=50, seed=7)
+    b = ks.shared_field_sample(rows, fields, n_target=50, seed=7)
+    assert _resp_keys(a["openness.score"]) == _resp_keys(b["openness.score"])
+
+
+def test_shared_field_sample_caps_at_available_responses():
+    rows = _trait_corpus(30)  # fewer responses than n_target
+    per_field = ks.shared_field_sample(rows, ["openness.score"], n_target=50, seed=42)
+    assert len(_resp_keys(per_field["openness.score"])) == 30
+
+
+def test_shared_field_sample_carries_score_labels():
+    rows = _trait_corpus(80)
+    per_field = ks.shared_field_sample(rows, ["openness.score"], n_target=10, seed=42)
+    for r in per_field["openness.score"]:
+        assert r["kappa_score_field"] == "openness.score"
+        assert r["kappa_label"] in {"0", "1", "2", "3", "4", "5"}
