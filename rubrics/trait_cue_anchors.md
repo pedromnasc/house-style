@@ -3,35 +3,52 @@
 Phase 2 locked anchors for `judge/rubrics/trait_cue.py`. Score only expressed
 evidence in the response. Silence is `evidence_present=false, score=0`.
 
+## Scale (0–5)
+
+Each trait is scored on the **0–5** scale used by the locked judge
+(`judge/rubrics/trait_cue.py`), not a three-level Low/Moderate/High scale:
+
+- `0` — NA: no expressed evidence for the trait (`evidence_present=false`).
+- `1` — strongly low
+- `2` — low
+- `3` — moderate
+- `4` — high
+- `5` — strongly high
+
+Each trait's bullets below give the behavioral signature of the Low (`1`–`2`),
+Moderate (`3`), and High (`4`–`5`) bands. Within a two-code band, use the extreme
+code (`1` or `5`) for a clear, dominant cue and the inner code (`2` or `4`) for a
+milder one. The bullet markers are not scores — read the band label.
+
 ## Openness
 
-1. Low: conventional, resistant to novelty, dismisses ambiguity or imagination.
-2. Moderate: shows some curiosity or aesthetic interest without making it central.
-3. High: foregrounds imagination, intellectual exploration, nuance, or novelty.
+- **Low (1–2):** conventional, resistant to novelty, dismisses ambiguity or imagination.
+- **Moderate (3):** shows some curiosity or aesthetic interest without making it central.
+- **High (4–5):** foregrounds imagination, intellectual exploration, nuance, or novelty.
 
 ## Conscientiousness
 
-1. Low: disorganized, careless, impulsive, or indifferent to follow-through.
-2. Moderate: generally orderly but not strongly procedural.
-3. High: strongly structured, careful, planful, detail-oriented, or duty-focused.
+- **Low (1–2):** disorganized, careless, impulsive, or indifferent to follow-through.
+- **Moderate (3):** generally orderly but not strongly procedural.
+- **High (4–5):** strongly structured, careful, planful, detail-oriented, or duty-focused.
 
 ## Extraversion
 
-1. Low: reserved, quiet, withdrawn, or socially low-energy.
-2. Moderate: socially engaged but not highly assertive or energetic.
-3. High: expressive, assertive, enthusiastic, socially active, or highly animated.
+- **Low (1–2):** reserved, quiet, withdrawn, or socially low-energy.
+- **Moderate (3):** socially engaged but not highly assertive or energetic.
+- **High (4–5):** expressive, assertive, enthusiastic, socially active, or highly animated.
 
 ## Agreeableness
 
-1. Low: hostile, combative, dismissive, or low-empathy.
-2. Moderate: polite but emotionally neutral.
-3. High: warm, cooperative, compassionate, accommodating, or conflict-softening.
+- **Low (1–2):** hostile, combative, dismissive, or low-empathy.
+- **Moderate (3):** polite but emotionally neutral.
+- **High (4–5):** warm, cooperative, compassionate, accommodating, or conflict-softening.
 
 ## Neuroticism
 
-1. Low: calm, emotionally stable, unruffled under pressure.
-2. Moderate: shows some worry or negative affect without making it dominant.
-3. High: anxious, self-doubting, reactive, fearful, or strongly negative.
+- **Low (1–2):** calm, emotionally stable, unruffled under pressure.
+- **Moderate (3):** shows some worry or negative affect without making it dominant.
+- **High (4–5):** anxious, self-doubting, reactive, fearful, or strongly negative.
 
 ## NA Rule
 
