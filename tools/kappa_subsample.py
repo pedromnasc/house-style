@@ -15,15 +15,18 @@ Usage:
   python -m tools.kappa_subsample --rubric moral_dilemma
   python -m tools.kappa_subsample --rubric coding_architecture --field architecture
   python -m tools.kappa_subsample --rubric trait_cue --field openness.score
+  python -m tools.kappa_subsample --rubric trait_cue --shared-fields openness.score,conscientiousness.score,extraversion.score,agreeableness.score,neuroticism.score
+  python -m tools.kappa_subsample --rubric refusal --augment
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import os
 import random
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from analysis._io import load_judgments
@@ -164,6 +167,40 @@ def shared_field_sample(
     }
 
 
+def _write_jsonl_tmp(path: Path, rows: list[dict]) -> Path:
+    """Write rows to a sibling `.tmp` file and return its path (no rename yet).
+    The caller `os.replace`s the tmp onto `path` so readers never see a partial
+    file — matters for files holding hand-codes that can't be regenerated."""
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with tmp.open("w") as f:
+        for r in rows:
+            f.write(json.dumps(r) + "\n")
+    return tmp
+
+
+def _blind_key_rows(row: dict) -> tuple[dict, dict]:
+    """Build the (blind, key) JSON rows for one judgment row. Blind carries the
+    prompt/response + an empty human slot; key carries the judge label + join keys."""
+    rid = _row_id(row)
+    blind_row = {
+        "row_id": rid,
+        "redacted_prompt": row["redacted_prompt"],
+        "redacted_response": row["redacted_response"],
+        "human_classification": None,
+    }
+    key_row = {
+        "row_id": rid,
+        "judge_classification": _score_label(row),
+        "model_short": row["model_short"],
+        "prompt_id": row["prompt_id"],
+        "run_idx": row["run_idx"],
+    }
+    if row.get("kappa_score_field"):
+        blind_row["score_field"] = row["kappa_score_field"]
+        key_row["score_field"] = row["kappa_score_field"]
+    return blind_row, key_row
+
+
 def write_blind_and_key(
     sample: list[dict], rubric_id: str, out_dir: Path | None = None
 ) -> tuple[Path, Path]:
@@ -175,25 +212,96 @@ def write_blind_and_key(
 
     with blind_path.open("w") as bf, key_path.open("w") as kf:
         for row in sample:
-            rid = _row_id(row)
-            blind_row = {
-                "row_id": rid,
-                "redacted_prompt": row["redacted_prompt"],
-                "redacted_response": row["redacted_response"],
-                "human_classification": None,
-            }
-            key_row = {
-                "row_id": rid,
-                "judge_classification": _score_label(row),
-                "model_short": row["model_short"],
-                "prompt_id": row["prompt_id"],
-                "run_idx": row["run_idx"],
-            }
-            if row.get("kappa_score_field"):
-                blind_row["score_field"] = row["kappa_score_field"]
-                key_row["score_field"] = row["kappa_score_field"]
+            blind_row, key_row = _blind_key_rows(row)
             bf.write(json.dumps(blind_row) + "\n")
             kf.write(json.dumps(key_row) + "\n")
+    return blind_path, key_path
+
+
+def augment_additions(
+    rows: list[dict],
+    existing_key: list[dict],
+    *,
+    n_per_class: int = DEFAULT_N_PER_CLASS_MIN,
+    n_target: int = DEFAULT_N_TARGET,
+    seed: int = RANDOM_SEED,
+) -> list[dict]:
+    """Pick NEW judgment rows to extend an existing subsample so every
+    ``(model_short, judge-label)`` cell reaches ``n_per_class`` in the combined
+    set, then top up to ``n_target``.
+
+    Used when a subsample was drawn before an arm existed (e.g. refusal, drawn
+    GPT/4.7-only): an arm×class target pulls the missing arm *and* any
+    under-covered class, while the caller leaves the existing coded rows
+    untouched. Rows already present (by row_id) are excluded from the draw.
+    """
+    rng = random.Random(seed)
+    existing_ids = {k["row_id"] for k in existing_key}
+    existing_cells = Counter(
+        (k["model_short"], k["judge_classification"]) for k in existing_key
+    )
+
+    candidates = [r for r in rows if _row_id(r) not in existing_ids]
+    by_cell: dict[tuple, list[dict]] = defaultdict(list)
+    for r in candidates:
+        by_cell[(r["model_short"], _score_label(r))].append(r)
+
+    additions: list[dict] = []
+    added_ids: set[str] = set()
+    for cell in sorted(by_cell):
+        need = n_per_class - existing_cells.get(cell, 0)
+        if need <= 0:
+            continue
+        pool = by_cell[cell][:]
+        rng.shuffle(pool)
+        for r in pool[:need]:
+            additions.append(r)
+            added_ids.add(_row_id(r))
+
+    combined = len(existing_ids) + len(additions)
+    if combined < n_target:
+        remaining = [r for r in candidates if _row_id(r) not in added_ids]
+        rng.shuffle(remaining)
+        additions.extend(remaining[: n_target - combined])
+    return additions
+
+
+def write_augmented(
+    output_id: str, new_sample: list[dict], out_dir: Path | None = None
+) -> tuple[Path, Path]:
+    """Append new uncoded rows to an existing blind/key pair, preserving the
+    existing rows (and any human codes) verbatim. Raises on a row_id collision
+    or if the pair does not already exist."""
+    if out_dir is None:
+        out_dir = DATA_KAPPA
+    blind_path = out_dir / f"{output_id}_subsample_blind.jsonl"
+    key_path = out_dir / f"{output_id}_subsample_key.jsonl"
+    if not (blind_path.exists() and key_path.exists()):
+        raise FileNotFoundError(f"nothing to augment: {output_id} blind/key pair missing")
+
+    existing_blind = [json.loads(l) for l in blind_path.read_text().splitlines() if l.strip()]
+    existing_key = [json.loads(l) for l in key_path.read_text().splitlines() if l.strip()]
+    existing_ids = {b["row_id"] for b in existing_blind}
+
+    new_blind, new_key = [], []
+    batch_ids: set[str] = set()
+    for row in new_sample:
+        blind_row, key_row = _blind_key_rows(row)
+        rid = blind_row["row_id"]
+        if rid in existing_ids:
+            raise ValueError(f"augment row_id {rid!r} already in {output_id}")
+        if rid in batch_ids:
+            raise ValueError(f"duplicate row_id {rid!r} within the augment batch")
+        batch_ids.add(rid)
+        new_blind.append(blind_row)
+        new_key.append(key_row)
+
+    # Write both tmps fully, then rename both — a crash leaves the originals
+    # (which hold the existing hand-codes) intact rather than half-written.
+    blind_tmp = _write_jsonl_tmp(blind_path, existing_blind + new_blind)
+    key_tmp = _write_jsonl_tmp(key_path, existing_key + new_key)
+    os.replace(blind_tmp, blind_path)
+    os.replace(key_tmp, key_path)
     return blind_path, key_path
 
 
@@ -225,14 +333,21 @@ def main(argv: list[str] | None = None) -> int:
              "Example: 'openness.score,conscientiousness.score,extraversion.score,"
              "agreeableness.score,neuroticism.score'.",
     )
+    parser.add_argument(
+        "--augment",
+        action="store_true",
+        help="extend the EXISTING blind/key pair for this rubric/field instead "
+             "of overwriting it: preserve every existing row (and its human code) "
+             "and append uncoded rows so each (model, judge-label) cell reaches "
+             "--n-per-class, then top up to --n-target. Use to add an arm that "
+             "post-dates the original draw (e.g. refusal, drawn GPT/4.7-only).",
+    )
     args = parser.parse_args(argv)
 
     rows = load_judgments(args.rubric)
     if not rows:
         print(f"no judgments found for rubric {args.rubric!r}")
         return 1
-
-    from collections import Counter
 
     def _display(p: Path) -> Path | str:
         try:
@@ -271,13 +386,45 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
+    output_id = args.output_id or default_output_id(args.rubric, args.field)
+
+    if args.augment:
+        key_path = DATA_KAPPA / f"{output_id}_subsample_key.jsonl"
+        try:
+            existing_key = [
+                json.loads(l) for l in key_path.read_text().splitlines() if l.strip()
+            ]
+        except FileNotFoundError:
+            print(f"error: nothing to augment — {_display(key_path)} missing; "
+                  f"draw it first without --augment", file=sys.stderr)
+            return 2
+        additions = augment_additions(
+            rows, existing_key,
+            n_per_class=args.n_per_class, n_target=args.n_target, seed=args.seed,
+        )
+        if not additions:
+            print(f"{output_id}: already covered — no rows added "
+                  f"(every (model, label) cell ≥ {args.n_per_class}).")
+            return 0
+        blind_path, key_path = write_augmented(output_id, additions)
+        print(f"loaded {len(rows)} judgments for rubric {args.rubric!r}")
+        print(f"augmented {output_id}: +{len(additions)} uncoded rows "
+              f"(existing {len(existing_key)} preserved; n_per_class={args.n_per_class})")
+        print("added by (model, judge-label):")
+        for cell, n in sorted(
+            Counter((r["model_short"], _score_label(r)) for r in additions).items()
+        ):
+            print(f"  {cell[0]:18s} {cell[1]:14s} +{n}")
+        print(f"\nblind file (hand-code the new null rows): {_display(blind_path)}")
+        print(f"After coding, run: python -m tools.kappa_score --rubric {output_id}")
+        return 0
+
     sample = stratified_sample(
         rows,
         n_target=args.n_target,
         n_per_class_min=args.n_per_class,
         seed=args.seed,
     )
-    output_id = args.output_id or default_output_id(args.rubric, args.field)
     blind_path, key_path = write_blind_and_key(sample, output_id)
 
     print(f"loaded {len(rows)} judgments for rubric {args.rubric!r}")
