@@ -1,5 +1,5 @@
 ---
-title: "Frontier models leave a fingerprint, and in this pilot it's lab-level"
+title: "Frontier models leave a fingerprint, and in this pilot it's the lab's, not the model's"
 description: "I trained a classifier to tell GPT-5.5 from Claude by writing style alone on a six-prompt pilot slice. It hits ~90%. Turned on two versions of Claude, it drops to chance. A pilot behavioral study of frontier-model defaults across style, sycophancy, refusal, moral framing, and coding."
 date: 2026-06-22
 slug: gpt-55-claude-opus-47-48-behavioral-study
@@ -15,7 +15,7 @@ draft: false
 <!-- Alternative, hook-forward title if you'd rather lead with the finding than the thesis:
      "I trained a classifier to tell GPT from Claude. It can't tell two Claude versions apart." -->
 
-# Frontier models leave a fingerprint, and in this pilot it's lab-level
+# Frontier models leave a fingerprint, and in this pilot it's the lab's, not the model's
 
 *A pilot comparative behavioral study of GPT-5.5 vs Claude Opus 4.7 and 4.8. I trained a classifier to tell GPT from Claude by writing style alone. It works about 90% of the time on this six-prompt slice. Turn it on two versions of Claude and it drops to chance.*
 
