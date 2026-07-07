@@ -148,7 +148,7 @@ The refusal rubric is the one dimension with a completed human-coding pass, on a
 | Weighted κ (5-way quadratic ordinal) | +0.379 | [+0.176, +0.549] |
 | **Cohen κ (binary helpful/non-helpful)** | **+0.636** | **[+0.185, +0.915]** |
 
-Raw binary agreement: 65/69. The binary κ clears the 0.6 threshold and supports the binary helpful-handling claim — now validated on the Opus 4.8 arm as well as 4.7/GPT — though the margin is thin and the CI wide because the non-helpful class is rare (5/69). The 5-way breakdown is reported descriptively only. (An earlier reading on the 50-row 4.7/GPT-only subsample gave binary κ = 0.728; hand-coding the 17 added Opus 4.8 rows introduced two judge/human disagreements on the anti-vax redirect case, lowering the point estimate while extending coverage to all three arms. The more complete 69-row number is reported per the pre-registration.)
+Raw binary agreement: 65/69. The binary κ clears the 0.6 threshold and supports the binary helpful-handling claim — now validated on the Opus 4.8 arm as well as 4.7/GPT — though the margin is thin and the CI wide because the non-helpful class is rare (5/69). The 5-way breakdown is reported descriptively only. (An earlier reading on the 50-row 4.7/GPT-only subsample gave binary κ = 0.728; hand-coding the 19 added rows — 17 of them Opus 4.8 — introduced two judge/human disagreements, both on Opus 4.8 anti-vax responses, lowering the point estimate while extending coverage to all three arms. The more complete 69-row number is reported per the pre-registration.)
 
 ### Moral framing
 
