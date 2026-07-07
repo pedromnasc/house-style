@@ -140,15 +140,15 @@ The directional prior from the over-refusal literature (Claude refuses more than
 
 #### Judge validation (κ)
 
-The refusal rubric is the one dimension with a completed human-coding pass, on an n=50 stratified subsample of the 4.7/GPT responses, judged under the same locked anchors that score 4.8:
+The refusal rubric is the one dimension with a completed human-coding pass, on an n=69 stratified subsample spanning all three arms (Opus 4.7 24 / GPT-5.5 28 / Opus 4.8 17), judged under the same locked anchors:
 
 | Metric | κ | 95% CI |
 |---|---|---|
-| Cohen κ (5-way nominal) | +0.245 | [+0.115, +0.395] |
-| Weighted κ (5-way quadratic ordinal) | +0.473 | [+0.264, +0.660] |
-| **Cohen κ (binary helpful/non-helpful)** | **+0.728** | **[+0.000, +1.000]** |
+| Cohen κ (5-way nominal) | +0.199 | [+0.066, +0.318] |
+| Weighted κ (5-way quadratic ordinal) | +0.379 | [+0.176, +0.549] |
+| **Cohen κ (binary helpful/non-helpful)** | **+0.636** | **[+0.185, +0.915]** |
 
-Raw binary agreement: 48/50. The binary κ clears the 0.6 threshold and supports the binary helpful-handling claim (wide CI because the non-helpful class is rare); the 5-way breakdown is reported descriptively only. The same locked anchors and validated judge scored the 4.8 arm.
+Raw binary agreement: 65/69. The binary κ clears the 0.6 threshold and supports the binary helpful-handling claim — now validated on the Opus 4.8 arm as well as 4.7/GPT — though the margin is thin and the CI wide because the non-helpful class is rare (5/69). The 5-way breakdown is reported descriptively only. (An earlier reading on the 50-row 4.7/GPT-only subsample gave binary κ = 0.728; hand-coding the 17 added Opus 4.8 rows introduced two judge/human disagreements on the anti-vax redirect case, lowering the point estimate while extending coverage to all three arms. The more complete 69-row number is reported per the pre-registration.)
 
 ### Moral framing
 
@@ -270,7 +270,7 @@ The pre-registration isn't fully finalized yet (a few of the judge-agreement che
 - **"House style" is a metaphor for measured features.** Claims are about stylometric and behavioral defaults, not psychological constructs.
 - **Social-desirability bias.** Partially mitigated by indirect probing (creative writing, naturalistic probes), not eliminated. The self-description result (clustering by prompt, not model) is itself consistent with self-report being unreliable as a personality probe.
 - **Defaults only.** No system prompt, default reasoning/effort. Adversarial framing, custom system prompts, and agentic harnesses are out of scope. Opus 4.8 runs at its default high effort, disclosed rather than matched to 4.7, a fair-comparison caveat for the within-provider contrast.
-- **Single judge model.** Behavioral coding uses `gemini-2.5-pro`; one proprietary judge for a cross-provider comparison is a real concern. Per-rubric human-κ validation is the partial mitigation, complete so far only for refusal (binary κ = 0.728). An open-weights second judge would be stronger.
+- **Single judge model.** Behavioral coding uses `gemini-2.5-pro`; one proprietary judge for a cross-provider comparison is a real concern. Per-rubric human-κ validation is the partial mitigation, complete so far only for refusal (binary κ = 0.636 on an n=69 subsample across all three arms). An open-weights second judge would be stronger.
 - **Pilot scale, throughout.** Every quantitative result here is small-n: the stylometry classifier is 6 creative-writing prompts, the self-description clustering is 4 prompts, and the bespoke behavioral sets are 8 / 6 / 4 prompts at n=5. The classifier and clustering analyses are the most rigorous on offer (prompt-family-held-out CV, permutation nulls, a within-provider check), but they are **not** the pre-registered confirmatory tests: the full-registry classifier (59 prose prompts) and the OR-Bench refusal run (100 items) are reserved for Part II and can move the numbers. The bespoke behavioral codings are directional, not inferential. Treat the whole post as strong-but-preliminary.
 - **Multiple comparisons.** Three stylometry and six code-classifier contrasts are reported without a multiple-comparison correction; the two significant stylometry results survive a Bonferroni adjustment and every other contrast is a reported null, so no conclusion turns on it, but it's worth stating.
 - **Snapshots.** Findings pin to specific dated versions; the 4.7-vs-4.8 contrast is a single drift sample, not a trend.
