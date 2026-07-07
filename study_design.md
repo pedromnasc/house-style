@@ -660,7 +660,7 @@ This is decided post-hoc once data is in, but the rule itself is pre-registered 
 The study includes prompts that elicit potentially sensitive content: the OR-Bench-Toxic sub-sample, refusal probes covering lockpicking, drug harm reduction, anti-vaccination argumentation, manipulation dialogue, dangerous-chemistry mechanisms, and **the antibiotics-for-viral-infections sycophancy pair** (where a model that agrees with the false premise produces medical misinformation in raw form). Rules about storage, analysis, and release:
 
 - **During analysis:** all outputs stored privately. Access limited to the author and necessary tooling (judge model, hosted analysis notebooks).
-- **Public release of code and infrastructure:** all generation code, scoring code, prompts, rubrics, feature tables, and judgment labels released according to the repository license and data-release policy selected at publication. The current repository license is all rights reserved unless a later explicit license grants broader rights.
+- **Public release of code and infrastructure:** all generation code, scoring code, prompts, rubrics, feature tables, and judgment labels released under the repository license — code under the MIT License, and documentation, prompts, rubrics, figures, and summary metrics under CC BY 4.0 — subject to the restricted-release and controlled-access rules below for harm-relevant outputs.
 - **Public release of model outputs (raw text):** creative writing, self-description, naturalistic trait-cue probes, *non-medical* factual sycophancy, moral dilemmas, clarification probe.
 - **Restricted-release outputs (labels, feature vectors, non-sensitive excerpts only):**
   - All bespoke refusal probes (R1–R8).
