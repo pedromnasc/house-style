@@ -41,4 +41,9 @@ The figure command refuses to run if the required local judgment files are missi
 
 ## License
 
-No open-source license has been selected yet. Until a later explicit license grants broader rights, this repository is all rights reserved; see [LICENSE](LICENSE).
+This repository is dual-licensed:
+
+- **Code** (everything except the content listed below) — [MIT License](LICENSE).
+- **Content** — `study_design.md`, `docs/`, `rubrics/*.md`, `data/figures/`, and the prompt/rubric text — [Creative Commons Attribution 4.0 International (CC BY 4.0)](LICENSE-CONTENT).
+
+You may copy, modify, and redistribute both (including commercially), provided you keep the MIT notice for code and give appropriate credit for content. The un-committed raw model outputs are not covered by these licenses; their release is governed by the §10 data-release policy in [study_design.md](study_design.md) and by the applicable OpenAI / Anthropic API terms.
